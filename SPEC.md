@@ -81,7 +81,7 @@ Das Repo enthält keine persönlichen Angaben: keine Namen, Wohnorte, Artifact-L
 
 **Stufe 2:** Einrichtungsassistent im Dashboard. Einrichtungs-Prompt (`einrichten/PROMPT.md`), der Dashboard und geplante Aufgabe anlegt. Die Texte richten sich nach dem Nutzungsprofil statt nach einer einzelnen Familie. Unabhängiger Review. Test mit einer Person ausserhalb des Projekts (H4).
 
-**Stufe 3:** Bestehende Instanz umstellen (Story 7). Vergleich vorher und nachher als Liste.
+**Stufe 3:** Bestehende Instanz umstellen (Story 7). Vergleich vorher und nachher als Liste (`tools/umstellen.js`). Umgesetzt: nur `config/profile` geschrieben, Dateien ersetzt, Prompt der bestehenden Aufgabe ersetzt (Zeitplan, Connector und Push bleiben).
 
 ## 8. Kombi-Liste (Vorschlag, zu bestätigen)
 

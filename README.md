@@ -4,7 +4,7 @@ Vorlage für eine persönliche Occasion-Suche in der Schweiz: Dashboard in claud
 
 Einrichten: [einrichten/LIESMICH.md](einrichten/LIESMICH.md) (für Menschen) und [einrichten/PROMPT.md](einrichten/PROMPT.md) (Prompt für Claude Code).
 
-Stand: Stufe 2 im Test (siehe [SPEC.md](SPEC.md)).
+Stand: Stufe 3 umgesetzt, erste bestehende Instanz umgestellt (siehe [SPEC.md](SPEC.md)). Offen: Test der Einrichtung mit einer Person ausserhalb des Projekts (H4).
 
 ## Aufbau
 
