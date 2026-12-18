@@ -46,7 +46,7 @@ Der Schlüssel bleibt in deiner Umgebung. Claude sieht ihn nicht, und er landet 
 
 ## 5. Erste Suche
 
-Im Tab «Suche» auf «Jetzt suchen» tippen oder bis Samstag warten. Ein Lauf dauert etwa 30 bis 60 Minuten. Danach stehen die Autos im Tab «Autos». Kommt ein neues Auto unter die besten 3, erhältst du eine Push-Mitteilung der Claude-App auf dem Handy.
+Im Tab «Suche» auf «Jetzt suchen» tippen oder bis Samstag warten. Ein Lauf dauert je nach Budget etwa 15 bis 60 Minuten. Danach stehen die Autos im Tab «Autos». Kommt ein neues Auto unter die besten 3 oder wird ein gemerktes Auto günstiger, erhältst du eine Push-Mitteilung der Claude-App auf dem Handy.
 
 ## Wenn etwas nicht klappt
 

@@ -237,10 +237,10 @@
     var bonus=(v.equip&&v.equip.ahk===true)?R.ahk:0; // Zusatzpunkte für Anhängerkupplung (fehlt die Angabe: kein Abzug)
     base=r1(Math.min(100,base+bonus));max=r1(Math.min(100,max+bonus));
     var total=(p.preis==null||!known||p.tco==null||p.platz==null)?null:base;
-    var stufe=!known?"inc":total==null?"na":total>=82?"vh":total>=70?"h":"lo";
+    var stufe=!known?"inc":total==null?"na":total>=75?"vh":total>=60?"h":"lo";
     return {f:f,p:p,W:W,base:base,total:total,max:max,bonus:bonus,priceNeutral:!priceOk&&isNum(v.price),stufe:stufe,age:age,known:known,tco:t,len:L};
   }
-  var STUFE={vh:"sehr hoch",h:"hoch",lo:"unter 70",na:"teils unbewertet",inc:"Angaben fehlen"};
+  var STUFE={vh:"sehr hoch",h:"hoch",lo:"unter 60",na:"teils unbewertet",inc:"Angaben fehlen"};
   var PART_LABEL={preis:"Preis vs. Markt",tco:"TCO",platz:"Platz",km:"km",alter:"Alter",hist:"Historie",kurz:"Kurzstrecke",ausst:"Ausstattung",reifen:"Bereifung",akku:"Akku/Reichweite",verk:"Verkäufer",gf:"Getriebe"};
   function deductions(s){
     var d=Object.keys(s.W).filter(function(k){return s.p[k]!=null&&s.W[k]>0}).map(function(k){return [PART_LABEL[k],s.W[k]-s.p[k]]});

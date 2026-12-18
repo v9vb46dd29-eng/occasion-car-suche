@@ -92,6 +92,28 @@ details.more[open]>summary::after{transform:rotate(45deg)}
 .hero b{font:600 20px/1.25 var(--font-d)}
 .hero.ok b{color:var(--ok-text)}
 .hero .sub{font-size:15px}
+.pick{gap:10px;padding:14px 16px 12px}
+.pickhd{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.02em;color:var(--label2)}
+.pickhd .n{text-transform:none;letter-spacing:0;font-weight:400}
+.pickcar{display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;align-items:center;background:none;border:0;padding:0;text-align:left;color:inherit;cursor:pointer;width:100%;font:inherit}
+.pickcar .pt{font:700 20px/1.2 var(--font-d);letter-spacing:-.01em}
+.pickcar .pp{font:700 22px/1.25 var(--font-d);font-variant-numeric:tabular-nums;margin-top:2px}
+.pickcar .pl{font-size:15px;color:var(--label2);margin-top:1px}
+.why{list-style:none;margin:0;padding:10px 0 0;border-top:.5px solid var(--sep);display:grid;gap:6px;font-size:15px}
+.why li{display:grid;grid-template-columns:20px 1fr;gap:6px;align-items:baseline}
+.why li::before{content:"✓";color:var(--ok-text);font-weight:700}
+.why li.minus::before{content:"!";color:var(--warn-text)}
+.pickact{display:flex;gap:16px;align-items:center}
+.steps{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:0}
+.steps li{display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:start;padding:10px 0;border-top:.5px solid var(--sep)}
+.steps li:first-child{border-top:0}
+.steps .no{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:600 14px var(--font-d);background:var(--fill);color:var(--label2)}
+.steps li.done .no{background:var(--vh-bg);color:var(--vh-fg)}
+.steps li.done .st{color:var(--label2)}
+.steps .st{font-weight:600}
+.steps .sd{font-size:15px;color:var(--label2);display:block;margin-top:1px}
+.steps .linkbtn{min-height:36px;font-weight:600}
+.tag.new{background:var(--tint);color:var(--tint-fg)}
 
 /* Fahrzeugzeilen */
 .car{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;background:transparent;border:0;padding:12px 12px 12px 16px;cursor:pointer}
@@ -264,7 +286,7 @@ body.has-save #autoMsg{bottom:calc(140px + env(safe-area-inset-bottom,0px))}
       <button type="button" data-s="neuste" aria-pressed="false">Neuste</button>
     </div>
     <div class="hero" id="verdict"><b>Lade Ergebnisse …</b></div>
-    <div class="grp">
+    <div class="grp" id="topGrp">
       <h2 class="ghdr" id="topHdr">Beste fünf</h2>
       <div class="list" id="topCards"></div>
       <div class="gfoot row"><span id="filterSum">—</span><button type="button" class="linkbtn" id="toFilter">Filter ändern</button></div>
@@ -358,7 +380,7 @@ body.has-save #autoMsg{bottom:calc(140px + env(safe-area-inset-bottom,0px))}
         <div class="kvtext sub">Bestätigte Anhängerkupplung: Bonuspunkte obendrauf (höchstens 100). Fehlt die Angabe, gibt es keinen Abzug.</div>
         <div class="wgrid nosep" id="mExtra"></div>
         <div class="kvtext sub">Ein fester Score braucht Preis, Kilometer, Jahrgang, Gesamtkosten und Platz. Fehlt etwas davon, zeigt die Liste eine Spanne: tiefster und höchster möglicher Wert.</div>
-        <div class="kvtext sub">Ampel: ab 70 guter Treffer (Ring), ab 82 sehr guter Treffer (gefüllter Kreis).</div>
+        <div class="kvtext sub">Ampel: ab 60 guter Treffer (Ring), ab 75 sehr guter Treffer (gefüllter Kreis). Die meisten Occasionen liegen zwischen 30 und 60.</div>
       </div>
     </div>
     <div class="grp">
@@ -409,7 +431,7 @@ body.has-save #autoMsg{bottom:calc(140px + env(safe-area-inset-bottom,0px))}
       <div class="list">
         <div class="kvtext"><b>Score 0–100</b><span class="sub">Am meisten zählen Preis gegenüber dem Markt, Gesamtkosten, Platz, Kilometer und Alter. Dazu kommen Vorgeschichte, Eignung für Kurzstrecken, Ausstattung und Bereifung. Jedes Kriterium mit Anteil, Regel und Beispiel steht unter Filter › Bewertungsmodell.</span></div>
         <div class="kvtext"><b>Gesamtkosten</b><span class="sub">Wertverlust, Treibstoff oder Strom (km pro Jahr im Profil), Service, Reparaturreserve und Reifen über 5 Jahre. Die Reserve hängt vom Modell ab (z.B. PureTech-Zahnriemen teuer, Toyota und Kia günstig). Service und Reserve steigen mit Alter und Kilometern: Ein jüngeres Auto mit wenig km kommt günstiger weg. Das günstigste passende Auto erhält die vollen TCO-Punkte, ab 40 % teurer gibt es keine mehr.</span></div>
-        <div class="kvtext"><b>Grün ab 70</b><span class="sub">Gefüllter Kreis ab 82 = sehr guter Treffer, Ring ab 70 = guter Treffer.</span></div>
+        <div class="kvtext"><b>Grün ab 60</b><span class="sub">Gefüllter Kreis ab 75 = sehr guter Treffer, Ring ab 60 = guter Treffer.</span></div>
         <div class="kvtext"><b>Spanne statt Zahl</b><span class="sub">Es fehlen noch mindestens 3 Vergleichsangebote, darum ist der Preis noch nicht bewertet.</span></div>
         <div class="kvtext"><b>Hybrid und Elektro</b><span class="sub">Gesamtkosten mit Strompreis statt Benzin (ohne Laden zu Hause CHF 0.50/kWh, weil meist öffentlich geladen wird; mit Laden zu Hause CHF 0.30), höherem Wertverlust und tieferem Service. Elektroautos erhalten den Teil «Akku/Reichweite»: Akkuzustand (SOH), Reichweite für lange Fahrten, Akku-Garantie, Ladestecker und Wärmepumpe. Ohne Akkuzertifikat gibt es Abzug, nicht neutral. Plug-in-Hybride ohne Laden zu Hause zählen fast wie Benziner, Mild-Hybride wie ihr Grundmotor.</span></div>
         <div class="kvtext"><b>Platz</b><span class="sub">Zählt der Kofferraum mit 5 Sitzen (Liter, meist Modellwert, Schätzung), nicht die Aussenlänge. So treten Vans, SUVs und Kombis fair gegeneinander an: Ein Hochdachkombi wie der Berlingo XL liegt vorne, ein Touran etwa gleichauf mit einem Kodiaq, ein Octavia Combi vor einem Karoq. Wie viel Kofferraum volle Punkte gibt, hängt vom Platzbedarf im Profil ab.</span></div>
@@ -694,7 +716,7 @@ body.has-save #autoMsg{bottom:calc(140px + env(safe-area-inset-bottom,0px))}
   }
 
   /* ---------- Hilfen ---------- */
-  var STUFE2={vh:"Sehr guter Treffer",h:"Guter Treffer",lo:"Unter 70",na:"Preis noch unbewertet",inc:"Angaben fehlen"};
+  var STUFE2={vh:"Sehr guter Treffer",h:"Guter Treffer",lo:"Unter 60",na:"Preis noch unbewertet",inc:"Angaben fehlen"};
   function sortKey(x){var mk=(state.marks[x.v.id]||{}).state;
     return (mk==="merken"?1000:0)+(x.s.stufe==="vh"||x.s.stufe==="h"?100:0)+(mk==="angeschaut"?-5:0)+(isNear(x.v)?5:0)+x.s.max+(x.s.total!=null?0.05:0)}
   /* Punkte wie angezeigt: fester Score, sonst Mitte der Spanne */
@@ -767,7 +789,8 @@ body.has-save #autoMsg{bottom:calc(140px + env(safe-area-inset-bottom,0px))}
     Array.prototype.forEach.call(document.querySelectorAll("#sortSeg button"),function(b){b.setAttribute("aria-pressed",b.getAttribute("data-s")===state.sortMode?"true":"false")});
     var top=ok.slice(0,5), overflow=ok.slice(5);
     var hits=ok.filter(function(x){return x.s.stufe==="vh"||x.s.stufe==="h"}).length;
-    $("saveInfo").textContent=ok.length+" passend, "+hits+" ab 70";
+    var lrd=lastRunDay();state.newCount=lrd?state.vehicles.filter(function(v){return v.firstSeen&&String(v.firstSeen).slice(0,10)>=lrd}).length:0;
+    $("saveInfo").textContent=ok.length+" passend, "+hits+" ab 60";
     renderVerdict(ok,hits);
     var box=$("topCards");box.textContent="";
     if(!top.length){
@@ -799,15 +822,68 @@ body.has-save #autoMsg{bottom:calc(140px + env(safe-area-inset-bottom,0px))}
     });
     renderSheet();
   }
+  /* Neu = seit Beginn der letzten Suche erstmals gesehen; nicht, wenn alle neu sind (erste Suche) */
+  function lastRunDay(){var r=state.runs[0];return r&&r.at?String(r.at).slice(0,10):""}
+  function isNew(v){var d=lastRunDay();if(!d||!v.firstSeen||String(v.firstSeen).slice(0,10)<d)return false;return state.newCount<state.vehicles.length}
+  /* Gründe für ein Auto in Alltagssprache: die stärksten Punkte, dazu die wichtigste Warnung */
+  function whyGood(v,s){
+    var out=[],p=s.p||{},W=s.W||{},f=s.f||{};
+    var parts=Object.keys(p).filter(function(k){return p[k]!=null&&W[k]>0}).map(function(k){return {k:k,f:f[k],w:W[k]}})
+      .filter(function(x){return x.f>=0.6}).sort(function(a,b){return b.f*b.w-a.f*a.w});
+    parts.forEach(function(x){var t=null,k=x.k;
+      if(k==="preis"){var fp=fairPrice(v);if(fp&&isNum(fp.pct)&&fp.pct>=3)t=chfShort(fp.fair-v.price)+" unter dem fairen Marktpreis"}
+      else if(k==="tco"&&s.tco)t="Tiefe Gesamtkosten: ≈ "+chfShort(s.tco.perYear/12)+" pro Monat";
+      else if(k==="platz"){var tl=trunkOf(v);if(tl)t="Viel Platz: Kofferraum ≈ "+num(tl)+" l"+(v.slidingDoors===true?", Schiebetüren":"")}
+      else if(k==="km"&&isNum(v.km))t="Wenig gefahren: "+num(v.km)+" km";
+      else if(k==="alter"&&v.ez)t="Jung: Jahrgang "+yearOf(v.ez);
+      else if(k==="hist")t=[isNum(v.owners)?v.owners+(v.owners===1?" Vorbesitzer":" Vorbesitzer"):null,serviceBookOf(v)==="lückenlos"?"Serviceheft lückenlos":null].filter(Boolean).join(", ")||null;
+      else if(k==="reifen"&&tiresOf(v)==="8fach")t="Sommer- und Winterräder dabei";
+      else if(k==="ausst")t="Gut ausgestattet";
+      else if(k==="kurz")t="Passt zu deinen Kurzstrecken";
+      if(t&&out.length<3)out.push(t)});
+    var dm=driveMinOf(v);if(out.length<3&&isNum(dm)&&dm<=30)out.push("Nah: "+driveLabel(dm));
+    var warn=flagsOf(v,s).filter(function(x){return x[1]==="warn"})[0];
+    return {plus:out,minus:warn?warn[0]:null};
+  }
   function renderVerdict(ok,hits){
     var vd=$("verdict");vd.textContent="";vd.className="hero";
-    function put(b,s){vd.appendChild(el("b",null,b));if(s)vd.appendChild(el("span","sub",s))}
-    if(!state.loaded)return put("Lade Ergebnisse …");
-    if(!state.vehicles.length)return put("Noch keine Fahrzeuge","Starte unter «Suche» einen Suchlauf.");
-    if(!ok.length)return put("Keine passenden Autos",state.favOnly?"Deine Merkliste ist leer.":"Mit diesen Filtern bleibt nichts übrig.");
-    if(hits){vd.className="hero ok";put(hits===1?"1 guter Treffer":hits+" gute Treffer","Score ab 70 · "+ok.length+" Autos passen insgesamt")}
-    else put("Noch kein Treffer ab 70",ok.length+" Autos passen, hier die nächsten dran.");
+    function put(b,sub){vd.appendChild(el("b",null,b));if(sub)vd.appendChild(el("span","sub",sub))}
+    if(!state.loaded){$("topGrp").hidden=false;return put("Lade Ergebnisse …")}
+    var onboard=!state.profile||!state.vehicles.length;
+    $("topGrp").hidden=!state.vehicles.length;$("seg").hidden=!state.vehicles.length;$("sortSeg").hidden=!state.vehicles.length;
+    if(onboard){renderSteps(vd);return}
+    if(!ok.length)return put("Keine passenden Autos",state.favOnly?"Deine Merkliste ist leer.":state.dealOnly?"Gerade kein Schnäppchen.":"Mit diesen Filtern bleibt nichts übrig. Lockere Preis, Kilometer oder Modelle unter «Filter».");
+    var x=ok[0],v=x.v,s=x.s,nNew=ok.filter(function(y){return isNew(y.v)}).length;
+    vd.className="hero pick";
+    var hd=el("div","pickhd");hd.appendChild(el("span",null,state.favOnly?"Dein bester Favorit":state.dealOnly?"Bestes Schnäppchen":state.sortMode==="neuste"?"Neu und am besten":"Top-Empfehlung"));
+    hd.appendChild(el("span","n",ok.length+(ok.length===1?" Auto passt":" Autos passen")+(nNew?" · "+nNew+" neu":"")));vd.appendChild(hd);
+    var c=el("button","pickcar");c.type="button";
+    var ring=el("span","ring big "+s.stufe,scoreText(s));ring.setAttribute("aria-label","Score "+scoreText(s));c.appendChild(ring);
+    var m=el("span");m.appendChild(el("span","pt",shortName0(v)));
+    m.appendChild(el("span","pp",isNum(v.price)?chfShort(v.price):"Preis ?"));
+    m.appendChild(el("span","pl",[isNum(v.km)?num(v.km)+" km":null,yearOf(v.ez)].filter(Boolean).join(" · ")));
+    var dm=driveMinOf(v);m.appendChild(el("span","pl",(v.location||"Ort ?")+(isNum(dm)?" · "+driveLabel(dm,true):"")));
+    [].forEach.call(m.children,function(e){e.style.display="block"});c.appendChild(m);
+    c.addEventListener("click",function(){openSheet(v.id)});vd.appendChild(c);
+    var w=whyGood(v,s),ul=el("ul","why");w.plus.forEach(function(t){ul.appendChild(el("li",null,t))});
+    if(w.minus){var li=el("li","minus",w.minus);ul.appendChild(li)}
+    if(ul.children.length)vd.appendChild(ul);
   }
+  /* Erster Start: drei Schritte bis zur ersten Liste */
+  function renderSteps(vd){
+    vd.className="hero";
+    put0(vd,"Willkommen",state.profile?"Noch zwei Schritte bis zu deiner ersten Liste.":"In drei Schritten zu deiner persönlichen Occasion-Liste.");
+    var a=state.automation,hasTask=!!(a&&a.triggerId),ran=state.vehicles.length>0||state.runs.length>0,running=!!runningInfo();
+    var ol=el("ol","steps");
+    function step(done,title,desc,btn,fn){var li=el("li",done?"done":"");li.appendChild(el("span","no",done?"✓":String(ol.children.length+1)));
+      var t=el("span");t.appendChild(el("span","st",title));t.appendChild(el("span","sd",desc));
+      if(btn&&!done){var b=el("button","linkbtn",btn);b.type="button";b.addEventListener("click",fn);t.appendChild(b)}li.appendChild(t);ol.appendChild(li)}
+    step(!!state.profile,"Wohnort und Wünsche",state.profile?(state.profile.place||state.profile.zip)+" · gespeichert":"Postleitzahl, Fahrzeugklassen und Nutzung. Daraus entstehen Suche, Fahrzeit und Bewertung.","Profil anlegen",function(){showTab("filter");$("profileGrp").open=true;setTimeout(function(){$("prZip").focus()},50)});
+    step(hasTask,"Wöchentliche Suche",hasTask?"Verbunden: sucht jede Woche automatisch.":"Wird bei der Einrichtung in Claude Code angelegt (Anleitung «einrichten/LIESMICH.md» der Vorlage).",null,null);
+    step(ran,"Erste Suche",running?"Läuft gerade. Die Autos erscheinen hier, sobald sie fertig ist.":ran?"Erledigt.":"Dauert je nach Budget etwa 15 bis 60 Minuten und braucht höchstens die Credits, die dein Profil pro Lauf erlaubt.",hasTask&&state.profile&&!running?"Jetzt suchen":null,function(){showTab("suche");$("runNow").focus()});
+    vd.appendChild(ol);
+  }
+  function put0(vd,b,sub){vd.appendChild(el("b",null,b));if(sub)vd.appendChild(el("span","sub",sub))}
   function carRow(x){
     var v=x.v,s=x.s,mk=(state.marks[v.id]||{}).state;
     var b=el("button","car"+(mk==="angeschaut"?" seen":""));b.type="button";b.id="car-"+v.id;
@@ -818,7 +894,8 @@ body.has-save #autoMsg{bottom:calc(140px + env(safe-area-inset-bottom,0px))}
     mid.appendChild(t);
     mid.appendChild(el("span","cline",num(v.km)+" km · "+yearOf(v.ez)));
     mid.appendChild(el("span","cline",(v.location||"Ort ?")+(isNum(driveMinOf(v))?" · "+driveLabel(driveMinOf(v),true):"")));
-    var fl=flagsOf(v,s).filter(function(f){return f[1]!=="info"}).slice(0,2);
+    var fl=flagsOf(v,s).filter(function(f){return f[1]!=="info"}).slice(0,isNew(v)?1:2);
+    if(isNew(v))fl.unshift([null,"new","Neu"]);
     if(fl.length){var fw=el("span","cflags");fl.forEach(function(f){fw.appendChild(el("span","tag "+f[1],f[2]))});mid.appendChild(fw)}
     b.appendChild(mid);
     var r=el("span","right");r.appendChild(el("span","price",isNum(v.price)?chfShort(v.price):"Preis ?"));r.appendChild(chev());b.appendChild(r);
@@ -971,6 +1048,8 @@ body.has-save #autoMsg{bottom:calc(140px + env(safe-area-inset-bottom,0px))}
     state.runs.slice(1).forEach(function(x){var d=el("div","kvtext");d.appendChild(el("span",null,fmtDate(x.at)+(x.kind?" · "+x.kind:"")));d.appendChild(el("span","sub",x.summary||x.status||""));h.appendChild(d)});
     if(state.runs.length<2)h.appendChild(el("div","kvtext sub","Keine früheren Läufe."));
     if(db){var last=state.vehicles.reduce(function(m,v){return v.lastSeen&&v.lastSeen>m?v.lastSeen:m},"");
+      var lr=state.runs.filter(function(x){return x.status!=="läuft"})[0];if(lr&&(lr.finishedAt||lr.at)>last)last=lr.finishedAt||lr.at;
+      if(/^\d{4}-\d{2}-\d{2}$/.test(last))last+="T12:00:00Z";
       $("lastUpdate").textContent=last?"Stand "+fmtDate(last):(state.loaded?"Noch keine Daten":"Lade Daten …")}
   }
   function renderAuto(){
@@ -981,7 +1060,7 @@ body.has-save #autoMsg{bottom:calc(140px + env(safe-area-inset-bottom,0px))}
     rn.textContent=run?"Suche läuft …":(isDirty()?(state.canWrite?"Filter speichern und suchen":"Mit gespeicherten Filtern suchen"):"Jetzt suchen");
     $("refreshStatus").disabled=!has||!mcp;
     var stx=$("runStatus"),sub=$("runSub");
-    if(run){stx.textContent="Suche läuft seit "+fmtTime(run.since);sub.textContent="Ergebnisse erscheinen nach etwa 10–20 Minuten. Du kannst die Seite schliessen."}
+    if(run){stx.textContent="Suche läuft seit "+fmtTime(run.since);sub.textContent="Ergebnisse erscheinen nach etwa 15 bis 60 Minuten. Du kannst die Seite schliessen."}
     else if(!has){stx.textContent="Automatische Suche nicht eingerichtet";sub.textContent="Bitte Claude, die wöchentliche Suche neu einzurichten."}
     else if(tg.checked){stx.textContent="Wöchentliche Suche aktiv";sub.textContent="Nächster Lauf "+fmtDate(nextRunOf(a))}
     else{stx.textContent="Wöchentliche Suche pausiert";sub.textContent="Manuell suchen geht trotzdem."}
@@ -1090,7 +1169,7 @@ body.has-save #autoMsg{bottom:calc(140px + env(safe-area-inset-bottom,0px))}
       return mcp.callTool(SERVER,"fire_trigger",{trigger_id:a.triggerId,text:"Lauf-Art: manuell (aus dem Dashboard gestartet, "+new Date().toISOString()+")."});
     }).then(function(){
       var at=new Date().toISOString();state.automation.lastManualAt=at;localManualAt=at;
-      show("autoMsg","Suche gestartet. Die Ergebnisse erscheinen hier nach etwa 10–20 Minuten. Du kannst die Seite schliessen.","ok");
+      show("autoMsg","Suche gestartet. Die Ergebnisse erscheinen hier nach etwa 15 bis 60 Minuten. Du kannst die Seite schliessen.","ok");
       if(db)db.doc("config/automation").update({lastManualAt:at}).catch(function(){});
     }).catch(function(err){
       if(err&&err.save)show("autoMsg","Filter konnten nicht gespeichert werden – Suche nicht gestartet. Tippe «Zurücksetzen» unten und suche mit den gespeicherten Filtern.","bad");
