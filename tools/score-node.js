@@ -1,12 +1,15 @@
 #!/usr/bin/env node
 /* Occasion-Suche: rechnet die Dashboard-Scores ausserhalb des Browsers nach.
    Lädt dieselben Dateien wie das Dashboard (app/katalog.js, app/plz.js, app/score.js), damit Lauf und Dashboard gleich rechnen.
-   Aufruf: node tools/score-node.js <app-ordner> <datenordner> [schwelle]
+   Aufruf: node tools/score-node.js <app-ordner> <datenordner> [schwelle] [neu-seit JJJJ-MM-TT]
    Datenordner wie von ArtifactData out_dir: vehicles/*.json, config/params.json, config/profile.json (optional), marks/*.json (optional).
-   Ausgabe (JSON): {passing, threshold, hits:[{id,title,model,price,km,ez,location,driveMin,score,url}], top:[...]} */
+   Ausgabe (JSON): {passing, threshold, hits:[{id,title,model,price,km,ez,location,driveMin,score,url,firstSeen}], top:[...], push:[...]}
+   push = Fahrzeuge unter den besten 3 (angezeigter Score, Gleichstand mit Platz 3 zählt mit), deren firstSeen ab neu-seit liegt.
+   Ohne neu-seit ist push leer. Die Regel ist relativ, damit sie für jedes Profil und Budget gleich funktioniert. */
 "use strict";
 var fs = require("fs"), path = require("path"), vm = require("vm");
-var appDir = process.argv[2], dir = process.argv[3], threshold = Number(process.argv[4] || 60);
+var appDir = process.argv[2], dir = process.argv[3], threshold = Number(process.argv[4] || 60), since = process.argv[5] || "", TOP = 3;
+if (since && !/^\d{4}-\d{2}-\d{2}$/.test(since)) { console.error("neu-seit muss JJJJ-MM-TT sein: " + since); process.exit(2); }
 if (!appDir || !dir) { console.error("Aufruf: node tools/score-node.js <app-ordner> <datenordner> [schwelle]"); process.exit(2); }
 function readJson(p) { var o = JSON.parse(fs.readFileSync(p, "utf8")); return o && o.data && typeof o.data === "object" && !Array.isArray(o.data) && !("price" in o) ? o.data : o; }
 function readDir(d) { var out = {}; if (!fs.existsSync(d)) return out;
@@ -31,8 +34,12 @@ S.state.params = p; S.state.marks = marks;
 var minTco = S.minTcoOf(vs, p); // gleiche Referenz wie das Dashboard (unabhängig von der Ansicht)
 var list = vs.filter(function (v) { return !S.reasons(v, p).length; }).map(function (v) {
   var s = S.score(v, { minTco: minTco });
-  return { id: v.id, title: v.title, model: v.model, price: v.price, km: v.km, ez: v.ez, location: v.location, driveMin: S.driveMinOf(v), url: v.url,
+  return { id: v.id, title: v.title, model: v.model, price: v.price, km: v.km, ez: v.ez, location: v.location, driveMin: S.driveMinOf(v), url: v.url, firstSeen: v.firstSeen || null,
     score: s.total == null ? null : Math.round(s.total * 10) / 10, shown: s.total == null ? null : Math.round(s.total), range: s.total == null ? [Math.round(s.base), Math.round(s.max)] : null };
 }).sort(function (x, y) { return (y.score == null ? -1 : y.score) - (x.score == null ? -1 : x.score); });
 var hits = list.filter(function (x) { return x.shown != null && x.shown >= threshold; });
-process.stdout.write(JSON.stringify({ passing: list.length, threshold: threshold, rule: "angezeigter Score (gerundet) >= " + threshold, hits: hits, top: list.slice(0, 5), all: list }, null, 1) + "\n");
+var scored = list.filter(function (x) { return x.shown != null; });
+var cut = scored.length ? scored[Math.min(TOP, scored.length) - 1].shown : null;
+var push = since ? scored.filter(function (x) { return x.shown >= cut && String(x.firstSeen || "") >= since; }) : [];
+process.stdout.write(JSON.stringify({ passing: list.length, threshold: threshold, rule: "angezeigter Score (gerundet) >= " + threshold, hits: hits, top: list.slice(0, 5),
+  pushRule: since ? "neu seit " + since + " und unter den besten " + TOP + " (ab " + cut + " Punkten)" : "neu-seit fehlt, keine Push-Auswertung", push: push, all: list }, null, 1) + "\n");

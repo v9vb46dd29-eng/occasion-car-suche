@@ -139,11 +139,11 @@ Zum Schluss runs aktualisieren: `{status:"fertig", finishedAt, platforms:{autosc
 
 ## 11. Score-Prüfung und Push
 
-Nach dem Schreiben, vor dem Abschluss, auch bei `teilweise`; kostet keine Credits. Schwelle: 60 Punkte.
+Nach dem Schreiben, vor dem Abschluss, auch bei `teilweise`; kostet keine Credits. Push-Regel: ein Fahrzeug, das in diesem Lauf neu dazukam, steht unter den 3 besten der Instanz. Die Regel ist relativ, weil die Punktzahl vom Profil abhängt (Klassen, Budget, Platzbedarf): eine feste Schwelle passt nur für ein Profil.
 
 1. Daten frisch in einen leeren Ordner laden, z.B. `/tmp/os/data`: ArtifactData list `vehicles` (limit 1000), get `config/params`, get `config/profile`, list `marks`, jeweils mit `out_dir /tmp/os/data` (ergibt `vehicles/*.json`, `config/params.json`, `config/profile.json`, `marks/*.json`).
-2. `node /tmp/os/app/score-node.js /tmp/os/app /tmp/os/data 60 > /tmp/os/score.json`, nur `hits` und `top` lesen. hits = Fahrzeuge, die alle gespeicherten Filter erfüllen, nicht verworfen sind und angezeigt mindestens 60 Punkte haben.
-3. Nur wenn hits mindestens 1 Eintrag hat: PushNotification (ToolSearch `select:PushNotification`), genau eine Push, status "proactive", unter 200 Zeichen, in `<routine_summary>…</routine_summary>`, erster Satz als Banner, z.B. «Occasion-Suche: 2 Treffer ab 60 Punkten. Bestes: Octavia Combi, CHF 13'900, 78'000 km, Liestal BL, 64 Punkte.» Ohne Treffer keine Push. Fehlt das Push-Tool: den Text als erste Zeile der Abschluss-Zusammenfassung und in der runs-summary «Push-Tool fehlte, Meldung über Abschlussnachricht».
+2. `node /tmp/os/app/score-node.js /tmp/os/app /tmp/os/data 60 <JJJJ-MM-TT> > /tmp/os/score.json`, das Datum ist der Starttag dieses Laufs (Datum von `runs.at`, bei einer Fortsetzung deren eigener Starttag). Nur `push`, `pushRule` und `top` lesen. push = Fahrzeuge, die alle gespeicherten Filter erfüllen, nicht verworfen sind, unter den besten 3 stehen (Gleichstand mit Platz 3 zählt mit) und deren `firstSeen` ab diesem Datum liegt. `hits` (ab 60 Punkten) nur noch in der runs-summary nennen, nicht für die Push.
+3. Nur wenn push mindestens 1 Eintrag hat: PushNotification (ToolSearch `select:PushNotification`), genau eine Push, status "proactive", unter 200 Zeichen, in `<routine_summary>…</routine_summary>`, erster Satz als Banner, z.B. «Occasion-Suche: neu unter den besten 3: Octavia Combi, CHF 13'900, 78'000 km, Liestal BL, 64 Punkte.» Bei mehreren das beste nennen und die Anzahl («2 neue unter den besten 3. Bestes: …»). Ohne Eintrag keine Push. Fehlt das Push-Tool: den Text als erste Zeile der Abschluss-Zusammenfassung und in der runs-summary «Push-Tool fehlte, Meldung über Abschlussnachricht».
 4. Schlägt 1–2 fehl: keine Push, Grund in runs-summary und Abschluss.
 
 ## 12. Abschluss

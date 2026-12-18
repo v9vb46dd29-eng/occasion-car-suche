@@ -66,7 +66,7 @@ Das Repo enthält keine persönlichen Angaben: keine Namen, Wohnorte, Artifact-L
 
 ## 7. Zielbild, MVP und Ausbaustufen
 
-**Zielbild:** Jede interessierte Person in der Schweiz richtet mit einem Prompt ihre eigene Occasion-Suche ein. Sie bekommt jede Woche die besten Angebote für ihren Wohnort und ihre Nutzung, mit fairer Preisbewertung, Gesamtkosten und Push bei guten Treffern, für höchstens die Hälfte ihres Firecrawl-Gratisplans.
+**Zielbild:** Jede interessierte Person in der Schweiz richtet mit einem Prompt ihre eigene Occasion-Suche ein. Sie bekommt jede Woche die besten Angebote für ihren Wohnort und ihre Nutzung, mit fairer Preisbewertung, Gesamtkosten und einer Push, wenn ein neues Auto unter die besten 3 kommt, für höchstens die Hälfte ihres Firecrawl-Gratisplans.
 
 **MVP** (prüft die riskanteste Annahme: Die Suche funktioniert für einen anderen Ort und für Kombis, nur aus der Anleitung im Repo):
 
