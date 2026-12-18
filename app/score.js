@@ -286,10 +286,10 @@
      Geeicht an 229 geschätzten Fahrzeiten einer bestehenden Instanz: mittlere Abweichung 7.6 Min. (Testhälfte 7.8), bis 60 Min. 3.8 Min.; mit Alpenzuschlag 6.9 Min. über 259 Inserate. */
   var PLZ_T=null,PLZ_N=null,ALPS={TI:1,GR:1,VS:1};
   function nameKey(s){s=String(s||"").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\bsaint\b|\bsankt\b/g,"st").replace(/\s+\(?[a-z]{2}\)?$/,"");return s.replace(/[^a-z]/g,"")}
-  function plzLoad(){if(PLZ_T)return;PLZ_T={};PLZ_N={};if(typeof PLZ_RAW!=="string")return;
-    PLZ_RAW.split("\n").forEach(function(l){var f=l.split("|");PLZ_T[f[0]]={n:f[1],k:f[2],la:+f[3],lo:+f[4]};
+  function plzLoad(){if(PLZ_T)return;PLZ_T=Object.create(null);PLZ_N=Object.create(null);if(typeof PLZ_RAW!=="string")return;
+    PLZ_RAW.split("\n").forEach(function(l){var f=l.split("|");if(f.length<5)return;PLZ_T[f[0]]={n:f[1],k:f[2],la:+f[3],lo:+f[4]};
       var a=nameKey(f[1])+"|"+f[2],b=nameKey(f[1].replace(/\s+\d+$/,""))+"|"+f[2];if(!PLZ_N[a])PLZ_N[a]=f[0];if(!PLZ_N[b])PLZ_N[b]=f[0]});
-    if(typeof PLZ_ALIAS_RAW==="string")PLZ_ALIAS_RAW.split("\n").forEach(function(l){var f=l.split("|"),k=nameKey(f[0])+"|"+f[1];if(!PLZ_N[k])PLZ_N[k]=f[2]})}
+    if(typeof PLZ_ALIAS_RAW==="string")PLZ_ALIAS_RAW.split("\n").forEach(function(l){var f=l.split("|");if(f.length<3)return;var k=nameKey(f[0])+"|"+f[1];if(!PLZ_N[k])PLZ_N[k]=f[2]})}
   function plzInfo(z){plzLoad();return PLZ_T[String(z||"")]||null}
   /* PLZ eines Inserats: Feld zip, sonst «1234 Ort» oder «Ort KT» aus location */
   function zipOf(v){plzLoad();var z=String(v&&v.zip||"");if(PLZ_T[z])return z;var loc=String(v&&v.location||"").trim();
@@ -304,7 +304,7 @@
   function driveMinBetween(z1,z2){var a=plzInfo(z1),b=plzInfo(z2);if(!a||!b)return null;
     var alp=(ALPS[a.k]||ALPS[b.k])&&a.k!==b.k?20:0;return Math.round(5+0.9*distKm(a,b)+alp)}
   function homeZip(){return state.profile&&plzInfo(state.profile.zip)?String(state.profile.zip):null}
-  function homeName(){var z=homeZip();if(!z)return "";return state.profile.place||plzInfo(z).n}
+  function homeName(){var z=homeZip();if(!z)return "";return plzInfo(z).n}
   /* Mit Wohnort im Profil: aus PLZ berechnet. Ohne Profil (ältere Instanzen): gespeicherter Wert driveMin. */
   function driveMinOf(v){var h=homeZip();if(!h)return isNum(v&&v.driveMin)?v.driveMin:null;var z=zipOf(v);return z?driveMinBetween(h,z):null}
 
@@ -312,7 +312,7 @@
   var PROFILE_DEF={zip:"",place:"",classes:["van","suv","suv-kompakt","kombi"],kurz:"gemischt",laden:"keine",lang:false,platz:"gross",kinder:false,seats7:false,kmYear:12000,budget:500};
   var BASE_W=clone(W_DEF),BASE_R=clone(R_DEF),BASE_T=clone(T_DEF),BASE_D=clone(DEFAULTS);
   function normProfile(p){var o=Object.assign(clone(PROFILE_DEF),p||{});o.zip=String(o.zip||"").trim();
-    o.classes=(Array.isArray(o.classes)?o.classes:PROFILE_DEF.classes).filter(function(c){return CLASSES.some(function(x){return x[0]===c})});
+    o.classes=(Array.isArray(o.classes)?o.classes:PROFILE_DEF.classes).filter(function(c){return CLASSES.some(function(x){return x[0]===c})});if(!o.classes.length)o.classes=PROFILE_DEF.classes.slice();
     if(["oft","gemischt","selten"].indexOf(o.kurz)<0)o.kurz="gemischt";if(o.laden!=="zuhause")o.laden="keine";
     if(["klein","mittel","gross"].indexOf(o.platz)<0)o.platz="gross";o.lang=!!o.lang;o.kinder=!!o.kinder;o.seats7=!!o.seats7;
     o.kmYear=Math.max(1000,+o.kmYear||12000);o.budget=Math.max(0,+o.budget||0);return o}

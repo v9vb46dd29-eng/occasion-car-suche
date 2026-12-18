@@ -299,7 +299,7 @@ body.has-save #autoMsg{bottom:calc(140px + env(safe-area-inset-bottom,0px))}
       <div class="list"><div class="chips" id="prClasses"></div></div>
       <div class="list" style="margin-top:8px"><button type="button" class="cellbtn" id="prSave">Profil speichern</button></div>
       <p class="gfoot" id="prMsg" role="status" hidden></p>
-      <p class="gfoot" id="prFoot">Platzbedarf gross heisst: Kinderwagen, Velo und Feriengepäck zugleich. Das Profil legt Standardgewichte und Annahmen fest (z.B. Diesel-Abzug bei vielen Kurzstrecken, Strompreis mit Laden zu Hause) und wählt die Modelle der Klassen aus. Die Suche liest es bei jedem Lauf.</p>
+      <p class="gfoot" id="prFoot">Platzbedarf gross heisst: Kinderwagen, Velo und Feriengepäck zugleich. Das Profil legt Standardgewichte und Annahmen fest (z.B. Diesel-Abzug bei vielen Kurzstrecken, Strompreis mit Laden zu Hause) und wählt die Modelle der Klassen aus. Speichern setzt Gewichte, Regeln und Modellauswahl auf die Profilwerte zurück; Preis, km und Alter bleiben. Die Suche liest das Profil bei jedem Lauf.</p>
     </details>
     <div class="grp">
       <h2 class="ghdr">Budget und Zustand</h2>
@@ -488,6 +488,7 @@ body.has-save #autoMsg{bottom:calc(140px + env(safe-area-inset-bottom,0px))}
     if(p.maxDrive)parts.push(driveLabel(p.maxDrive).replace("≈ ",""));
     $("filterSum").textContent=parts.join(" · ");
   }
+  function dmSort(v){var d=driveMinOf(v);return isNum(d)?d:999}
   function modelChips(sel){
     var box=$("pModels");
     if(!box.children.length){CLASSES.forEach(function(c){
@@ -527,6 +528,7 @@ body.has-save #autoMsg{bottom:calc(140px + env(safe-area-inset-bottom,0px))}
     var km=Number($("prKm").value),bu=Number($("prBudget").value),z=$("prZip").value.replace(/\D/g,"").slice(0,4);
     var o=normProfile({zip:z,classes:cls,kurz:$("prKurz").value,laden:$("prLaden").value,platz:$("prPlatz").value,kinder:$("prKinder").checked,lang:$("prLang").checked,seats7:$("prSeats7").checked,
       kmYear:isFinite(km)&&km>=1000?Math.round(km):prCur().kmYear,budget:isFinite(bu)&&bu>=0?Math.round(bu):prCur().budget});
+    o.classes=cls; // Entwurf: echte Auswahl, auch leer (Speichern ist dann gesperrt)
     var inf=plzInfo(o.zip);o.place=inf?inf.n:"";prDraft=o;renderProfile();
   }
   ["prKurz","prLaden","prPlatz","prKinder","prLang","prSeats7","prKm","prBudget"].forEach(function(id){$(id).addEventListener("change",prEdit)});
@@ -538,9 +540,10 @@ body.has-save #autoMsg{bottom:calc(140px + env(safe-area-inset-bottom,0px))}
       applyProfile(pr);prDraft=null;
       /* Gewichte, Regeln und Annahmen folgen wieder dem Profil; Preis, km, Alter usw. bleiben. */
       var np=Object.assign(normal(state.saved||DEFAULTS),{weights:null,tco:null,rules:null,models:DEFAULTS.models,modelsRev:2,minSeats:DEFAULTS.minSeats,updatedAt:new Date().toISOString()});
-      return db.doc("config/params").set(np).then(function(){state.saved=clone(np);state.params=clone(np)});
+      return db.doc("config/params").set(np).then(function(){state.saved=clone(np);state.params=clone(np)},
+        function(){var e=new Error("params");e.partial=true;throw e});
     }).then(function(){show("prMsg","Gespeichert. Gewichte und Modelle folgen jetzt dem Profil.","ok");renderAll()})
-      .catch(function(e){show("prMsg",e&&e.code==="invalid_argument"?"Du hast hier nur Lesezugriff.":"Speichern hat nicht geklappt. Bitte nochmals versuchen.","bad");renderAll()});
+      .catch(function(e){show("prMsg",e&&e.partial?"Profil gespeichert, die Filter aber nicht angepasst. Bitte nochmals speichern.":e&&e.code==="invalid_argument"?"Du hast hier nur Lesezugriff.":"Speichern hat nicht geklappt. Bitte nochmals versuchen.","bad");renderAll()});
   });
   function chipSet(id,list,sel,prefix){
     var box=$(id);
@@ -611,7 +614,7 @@ body.has-save #autoMsg{bottom:calc(140px + env(safe-area-inset-bottom,0px))}
     var keep=state.params;state.params=params;
     try{var ok=state.vehicles.filter(function(v){return !reasons(v,params).length});
       var ctx={minTco:minTcoOf(state.vehicles,params)};
-      return ok.map(function(v){return {v:v,s:score(v,ctx)}}).sort(function(a,b){var d=pts(b.s)-pts(a.s);return Math.abs(d)>0.001?d:(driveMinOf(a.v)||999)-(driveMinOf(b.v)||999)})}
+      return ok.map(function(v){return {v:v,s:score(v,ctx)}}).sort(function(a,b){var d=pts(b.s)-pts(a.s);return Math.abs(d)>0.001?d:dmSort(a.v)-dmSort(b.v)})}
     finally{state.params=keep}}
   function savedModelParams(){var p=clone(state.params),sv=state.saved||DEFAULTS;
     p.weights=sv.weights||null;p.tco=sv.tco||null;p.rules=sv.rules||null;p.gearFuel=sv.gearFuel||"neutral";return p}
@@ -756,7 +759,7 @@ body.has-save #autoMsg{bottom:calc(140px + env(safe-area-inset-bottom,0px))}
     var p=state.params,ok=[],rest=[];
     var ctx={minTco:minTcoOf(state.vehicles,p)};state.ctx=ctx;
     state.vehicles.forEach(function(v){if(v.status==="entfernt")return;var s=score(v,ctx);var w=reasons(v,p);(w.length?rest:ok).push({v:v,s:s,why:w})});
-    function byScore(a,b){var d=pts(b.s)-pts(a.s);if(Math.abs(d)>0.001)return d;return (driveMinOf(a.v)||999)-(driveMinOf(b.v)||999)}
+    function byScore(a,b){var d=pts(b.s)-pts(a.s);if(Math.abs(d)>0.001)return d;return dmSort(a.v)-dmSort(b.v)}
     // Neuste (22.11.2026): Autos aus der jüngsten Suche zuerst, darin die mit den meisten Punkten; reicht ein Lauf nicht für fünf, folgt der vorherige
     if(state.sortMode==="neuste")ok.sort(function(a,b){var x=seenDay(a.v),y=seenDay(b.v);return x<y?1:x>y?-1:byScore(a,b)});
     else ok.sort(byScore);
@@ -1105,16 +1108,16 @@ body.has-save #autoMsg{bottom:calc(140px + env(safe-area-inset-bottom,0px))}
   }).catch(function(){state.mcpChecked=true;renderAuto()});
   claude.use("db").then(function(d){
     db=d;if(!d){state.loaded=true;$("lastUpdate").textContent="Gespeicherte Daten sind in dieser Ansicht nicht verfügbar.";renderAll();return}
+    /* Profil und Filter kommen in beliebiger Reihenfolge: beide Snapshots setzen state.saved gleich neu zusammen
+       (DEFAULTS nach dem Profil + gespeicherte Filter), wie tools/score-node.js. Ungespeicherte Änderungen bleiben. */
+    var rawParams=null;
+    function isClean(){return state.saved?!isDirty():JSON.stringify(normal(state.params))===JSON.stringify(normal(DEFAULTS))}
+    function rebuild(clean){state.saved=rawParams?Object.assign(clone(DEFAULTS),rawParams):clone(DEFAULTS);if(clean)state.params=clone(state.saved);renderAll()}
     d.doc("config/profile").onSnapshot(function(s){
-      applyProfile(s.exists?s.data():null);state.profileLoaded=true;
-      if(!state.paramsExist){state.saved=clone(DEFAULTS);state.params=clone(DEFAULTS)}
-      renderAll();
+      var c=isClean();applyProfile(s.exists?s.data():null);state.profileLoaded=true;rebuild(c);
     },function(){});
     d.doc("config/params").onSnapshot(function(s){
-      var clean=state.saved?!isDirty():JSON.stringify(normal(state.params))===JSON.stringify(normal(DEFAULTS));
-      state.paramsExist=s.exists;state.saved=s.exists?Object.assign(clone(DEFAULTS),s.data()):(state.saved||clone(DEFAULTS));
-      if(clean)state.params=clone(state.saved);
-      renderAll();
+      var c=isClean();rawParams=s.exists?s.data():null;rebuild(c);
     },function(){});
     d.doc("config/automation").onSnapshot(function(s){state.automation=s.exists?Object.assign({},s.data()):null;renderAuto()},function(){});
     d.collection("vehicles").onSnapshot(function(q){state.loaded=true;state.vehicles=q.docs.map(function(x){var v=Object.assign({},x.data());v.id=x.id;return v});renderCars();renderModel();renderRuns()},function(){state.loaded=true;renderCars();renderModel()});

@@ -21,10 +21,9 @@ var ctx = vm.createContext({ console: console });
   if (!fs.existsSync(file)) { console.error("Datei fehlt: " + file); process.exit(3); }
   vm.runInContext(fs.readFileSync(file, "utf8"), ctx, { filename: f });
 });
-var S = vm.runInContext("({score:score,reasons:reasons,minTcoOf:minTcoOf,state:state,DEFAULTS:DEFAULTS,applyProfile:typeof applyProfile==='function'?applyProfile:null,driveMinOf:typeof driveMinOf==='function'?driveMinOf:function(v){return v.driveMin}})", ctx);
-if (S.applyProfile) S.applyProfile(profile);
+var S = vm.runInContext("({score:score,reasons:reasons,minTcoOf:minTcoOf,state:state,DEFAULTS:DEFAULTS,applyProfile:applyProfile,driveMinOf:driveMinOf})", ctx);
+S.applyProfile(profile);
 var p = Object.assign(JSON.parse(JSON.stringify(S.DEFAULTS)), savedParams || {}); // DEFAULTS nach dem Profil
-if (profile) savedParams = Object.assign({ models: p.models, platforms: p.platforms }, savedParams || {});
 var vs = Object.keys(vehicles).map(function (id) { var v = Object.assign({}, vehicles[id]); v.id = id; return v; });
 if (!savedParams || !savedParams.models) p.models = p.models || Array.from(new Set(vs.map(function (v) { return v.model; })));
 if (!savedParams || !savedParams.platforms) p.platforms = p.platforms || Array.from(new Set(vs.map(function (v) { return v.platform; })));
