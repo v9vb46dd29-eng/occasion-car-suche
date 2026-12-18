@@ -107,8 +107,8 @@
   /* Preis ohne genügend Vergleiche (< 3) und Bonus Anhängerkupplung: siehe R_DEF (preisNeutral, ahk) (01.11.2026) */
   var SOFT={hist:1,ausst:1,reifen:1,akku:1}; // fehlen Angaben, fällt der Teil neutral aus der Rechnung
   /* Regel-Parameter (04.11.2026: Modell muss nachvollziehbar und verstellbar sein). Werte = bisherige feste Regeln. */
-  var R_DEF={preisFull:20,preisNeutral:50,tcoZero:40,platzMin:400,platzMax:1000,schiebe:30,kmZero:100000,alterZero:10,kurzDiesel:15,verkPrivat:30,ahk:3};
-  function normR(r){if(r&&+r.platzMin>=2000){r=Object.assign({},r);delete r.platzMin;delete r.platzMax} // bis 12.2026 in mm (Länge), seither Liter (Kofferraum)
+  var R_DEF={preisFull:20,preisNeutral:50,tcoZero:40,platzMin:400,platzMax:850,schiebe:30,kmZero:100000,alterZero:10,kurzDiesel:15,verkPrivat:30,ahk:3};
+  function normR(r){if(r&&(+r.platzMin>=2000||(+r.platzMin===400&&+r.platzMax===1000))){r=Object.assign({},r);delete r.platzMin;delete r.platzMax} // bis 12.2026 in mm (Länge), seither Liter (Kofferraum); 400–1000 l war kurz Standard, seither 400–850 (alle Werte bis Abdeckung)
     var o={};Object.keys(R_DEF).forEach(function(k){o[k]=r&&r[k]!=null&&isNum(+r[k])?+r[k]:R_DEF[k]});
     o.preisFull=Math.max(1,o.preisFull);o.tcoZero=Math.max(1,o.tcoZero);o.kmZero=Math.max(1000,o.kmZero);o.alterZero=Math.max(1,o.alterZero);
     if(o.platzMax<=o.platzMin)o.platzMax=o.platzMin+50;o.schiebe=Math.min(100,o.schiebe);return o}
@@ -282,19 +282,24 @@
   function driveLabel(m,short){m=Math.round(m);var t=m<60?("≈ "+m+" min"):("≈ "+Math.floor(m/60)+" h"+(m%60?" "+("0"+(m%60)).slice(-2):""));var h=homeName();return short||!h?t:t+" ab "+h}
 
   /* ---------- Wohnort und Fahrzeit (12.2026) ----------
-     Fahrzeit = 5 Min. + 0.9 Min. pro km Luftlinie zwischen den PLZ-Mittelpunkten, plus 20 Min. über die Alpen (TI, GR, VS auf genau einer Seite oder in verschiedenen dieser Kantone).
-     Geeicht an 229 geschätzten Fahrzeiten einer bestehenden Instanz: mittlere Abweichung 7.6 Min. (Testhälfte 7.8), bis 60 Min. 3.8 Min.; mit Alpenzuschlag 6.9 Min. über 259 Inserate. */
-  var PLZ_T=null,PLZ_N=null,ALPS={TI:1,GR:1,VS:1};
+     Fahrzeit = 5 Min. + 0.9 Min. pro km Luftlinie zwischen den PLZ-Mittelpunkten bis 50 km, darüber 0.8 Min. pro km (längere Strecken meist Autobahn),
+     plus 30 Min. über die Alpen (TI, GR, VS auf genau einer Seite oder in verschiedenen dieser Kantone).
+     Geeicht an 270 geschätzten Fahrzeiten einer bestehenden Instanz (12.2026): mittlere Abweichung auf der Testhälfte 6.3 Min. (vorher 7.1). */
+  var PLZ_T=null,PLZ_N=null,PLZ_U=null,ALPS={TI:1,GR:1,VS:1};
   function nameKey(s){s=String(s||"").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\bsaint\b|\bsankt\b/g,"st").replace(/\s+\(?[a-z]{2}\)?$/,"");return s.replace(/[^a-z]/g,"")}
-  function plzLoad(){if(PLZ_T)return;PLZ_T=Object.create(null);PLZ_N=Object.create(null);if(typeof PLZ_RAW!=="string")return;
+  function plzLoad(){if(PLZ_T)return;PLZ_T=Object.create(null);PLZ_N=Object.create(null);PLZ_U=Object.create(null);if(typeof PLZ_RAW!=="string")return;
+    function put(name,kt,z){var k=nameKey(name);if(!k)return;if(!PLZ_N[k+"|"+kt])PLZ_N[k+"|"+kt]=z;
+      var u=PLZ_U[k];PLZ_U[k]=u===undefined||u===z?z:(u&&plzInfo(u)&&plzInfo(u).k===kt?u:null)} // PLZ_U: Name ohne Kanton, nur wenn eindeutig
     PLZ_RAW.split("\n").forEach(function(l){var f=l.split("|");if(f.length<5)return;PLZ_T[f[0]]={n:f[1],k:f[2],la:+f[3],lo:+f[4]};
-      var a=nameKey(f[1])+"|"+f[2],b=nameKey(f[1].replace(/\s+\d+$/,""))+"|"+f[2];if(!PLZ_N[a])PLZ_N[a]=f[0];if(!PLZ_N[b])PLZ_N[b]=f[0]});
-    if(typeof PLZ_ALIAS_RAW==="string")PLZ_ALIAS_RAW.split("\n").forEach(function(l){var f=l.split("|");if(f.length<3)return;var k=nameKey(f[0])+"|"+f[1];if(!PLZ_N[k])PLZ_N[k]=f[2]})}
+      put(f[1],f[2],f[0]);put(f[1].replace(/\s+\d+$/,""),f[2],f[0]);
+      if(/\//.test(f[1]))f[1].split("/").forEach(function(p){put(p,f[2],f[0])})}); // zweisprachig: «Biel/Bienne»
+    if(typeof PLZ_ALIAS_RAW==="string")PLZ_ALIAS_RAW.split("\n").forEach(function(l){var f=l.split("|");if(f.length<3)return;put(f[0],f[1],f[2])});
+    [["Hatswil","TG","8580"],["St-Légier","VD","1806"]].forEach(function(a){put(a[0],a[1],a[2])})} // Weiler ohne eigene PLZ
   function plzInfo(z){plzLoad();return PLZ_T[String(z||"")]||null}
   /* PLZ eines Inserats: Feld zip, sonst «1234 Ort» oder «Ort KT» aus location */
   function zipOf(v){plzLoad();var z=String(v&&v.zip||"");if(PLZ_T[z])return z;var loc=String(v&&v.location||"").trim();
     var m=/^(\d{4})\b/.exec(loc)||/\b(\d{4})\b/.exec(loc);if(m&&PLZ_T[m[1]])return m[1];
-    m=/^(.*?)[\s,]+\(?([A-Z]{2})\)?$/.exec(loc);if(!m)return null;
+    m=/^(.*?)[\s,]+\(?([A-Z]{2})\)?$/.exec(loc);if(!m){var u=PLZ_U[nameKey(loc)];return u||null} // ohne Kanton: nur eindeutige Namen
     /* ganzer Name, sonst Teile von Doppelnamen wie «Hausen bei Brugg», «Klus-Balsthal», «Courtepin/Wallenried» */
     var parts=[m[1]].concat(m[1].split(/\s*\/\s*|\s+bei\s+|-/));
     for(var i=0;i<parts.length;i++){var k=PLZ_N[nameKey(parts[i])+"|"+m[2]];if(k)return k}
@@ -302,7 +307,7 @@
   function distKm(a,b){var R=6371,r=Math.PI/180,p1=a.la*r,p2=b.la*r,dp=p2-p1,dl=(b.lo-a.lo)*r;
     var h=Math.sin(dp/2)*Math.sin(dp/2)+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)*Math.sin(dl/2);return 2*R*Math.asin(Math.sqrt(h))}
   function driveMinBetween(z1,z2){var a=plzInfo(z1),b=plzInfo(z2);if(!a||!b)return null;
-    var alp=(ALPS[a.k]||ALPS[b.k])&&a.k!==b.k?20:0;return Math.round(5+0.9*distKm(a,b)+alp)}
+    var d=distKm(a,b),alp=(ALPS[a.k]||ALPS[b.k])&&a.k!==b.k?30:0;return Math.round(5+0.9*Math.min(d,50)+0.8*Math.max(0,d-50)+alp)}
   function homeZip(){return state.profile&&plzInfo(state.profile.zip)?String(state.profile.zip):null}
   function homeName(){var z=homeZip();if(!z)return "";return plzInfo(z).n}
   /* Mit Wohnort im Profil: aus PLZ berechnet. Ohne Profil (ältere Instanzen): gespeicherter Wert driveMin. */
@@ -324,7 +329,7 @@
     var w=clone(BASE_W),r=clone(BASE_R),t=clone(BASE_T),d=clone(BASE_D);
     if(pr){
       w.kurz={oft:6,gemischt:4,selten:2}[pr.kurz];r.kurzDiesel={oft:15,gemischt:50,selten:85}[pr.kurz];
-      w.platz={gross:15,mittel:12,klein:8}[pr.platz];r.platzMin={gross:400,mittel:400,klein:350}[pr.platz];r.platzMax={gross:1000,mittel:800,klein:650}[pr.platz];
+      w.platz={gross:15,mittel:12,klein:8}[pr.platz];r.platzMin={gross:400,mittel:400,klein:350}[pr.platz];r.platzMax={gross:850,mittel:750,klein:650}[pr.platz];
       r.schiebe=pr.kinder&&pr.classes.indexOf("van")>=0?30:0;
       w.akku=pr.lang?8:5;
       t.kmYear=pr.kmYear;t.strom=pr.laden==="zuhause"?0.30:0.50;

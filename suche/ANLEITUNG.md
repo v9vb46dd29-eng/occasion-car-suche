@@ -121,7 +121,7 @@ ArtifactData batch, höchstens 50 Einträge, bestehende Dokumente mit `if_versio
 - `fuel`, genau einer dieser Werte: "Benzin" | "Diesel" | "Vollhybrid" | "Mild-Hybrid (Benzin)" | "Mild-Hybrid (Diesel)" | "Plug-in-Hybrid" | "Elektro" | "Erdgas" (nie nur "Hybrid").
 - `gear` ("manuell"|"automat"|"unklar"), `powerKw` (ganze Zahl; PS × 0,7355), `consumption` (l/100 km laut Inserat, nur Verbrenner und Hybride), `lengthMm` (nur wenn im Inserat).
 - `location` (Ort + Kanton, z.B. "Liestal BL"), `zip` (vierstellige PLZ des Standorts als Text, wenn im Inserat oder in der Liste genannt). Keine Fahrzeit schreiben.
-- `trunkL` (Kofferraum in Litern mit 5 Sitzen, nur wenn das Inserat ihn nennt; sonst weglassen, das Dashboard hat Modellwerte), `trunk` (Wortlaut kurz, z.B. "620 l, 1740 l umgeklappt").
+- `trunkL` (Kofferraum in Litern mit 5 Sitzen bis Abdeckung bzw. Fensterlinie, nur wenn das Inserat ihn so nennt; Werte «bis Dach» oder «dachhoch» nicht als `trunkL`, nur im Wortlaut `trunk`; sonst weglassen, das Dashboard hat Modellwerte), `trunk` (Wortlaut kurz, z.B. "620 l, 1740 l umgeklappt").
 - `seller` ("garage"|"privat"), `sellerName` (nur bei "garage"; bei Privaten nie, das Dashboard ist für Gäste sichtbar), `seats`, `slidingDoors`, `isofix`, `mfk`, `warranty`.
 - `owners` (Zahl), `usage` ("privat"|"gewerblich"|"flotte"|"miete"|"taxi"), `serviceBook` ("lückenlos"|"teilweise"|"fehlt"), `lastService`.
 - `tires` ("8fach" = zweiter Radsatz auf Felgen | "8fach-reifen" = zweiter Satz ohne Felgen | "ganzjahr" | "4fach" = ausdrücklich nur ein Satz; sonst weglassen), `tireNote`.
