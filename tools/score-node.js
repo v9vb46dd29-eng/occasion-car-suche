@@ -5,7 +5,8 @@
    Datenordner wie von ArtifactData out_dir: vehicles/*.json, config/params.json, config/profile.json (optional), marks/*.json (optional).
    Ausgabe (JSON): {passing, threshold, hits:[{id,title,model,price,km,ez,location,driveMin,score,url,firstSeen}], top:[...], push:[...]}
    push = Fahrzeuge unter den besten 3 (angezeigter Score, Gleichstand mit Platz 3 zählt mit), deren firstSeen ab neu-seit liegt.
-   Ohne neu-seit ist push leer. Die Regel ist relativ, damit sie für jedes Profil und Budget gleich funktioniert. */
+   priceDrops = gemerkte, aktive Fahrzeuge, deren Preis seit neu-seit gesunken ist (letzter Eintrag in priceHistory), mit alt, neu und Score.
+   Ohne neu-seit sind push und priceDrops leer. Die Regel ist relativ, damit sie für jedes Profil und Budget gleich funktioniert. */
 "use strict";
 var fs = require("fs"), path = require("path"), vm = require("vm");
 var appDir = process.argv[2], dir = process.argv[3], threshold = Number(process.argv[4] || 60), since = process.argv[5] || "", TOP = 3;
@@ -41,5 +42,14 @@ var hits = list.filter(function (x) { return x.shown != null && x.shown >= thres
 var scored = list.filter(function (x) { return x.shown != null; });
 var cut = scored.length ? scored[Math.min(TOP, scored.length) - 1].shown : null;
 var push = since ? scored.filter(function (x) { return x.shown >= cut && String(x.firstSeen || "") >= since; }) : [];
+var byId = {}; list.forEach(function (x) { byId[x.id] = x; });
+var priceDrops = !since ? [] : vs.filter(function (v) {
+  var m = marks[v.id]; if (!m || m.state !== "merken" || (v.status && v.status !== "aktiv")) return false;
+  var h = Array.isArray(v.priceHistory) ? v.priceHistory : []; if (h.length < 2) return false;
+  var last = h[h.length - 1], prev = h[h.length - 2];
+  return String(last.at || "") >= since && +last.price < +prev.price && +last.price === +v.price;
+}).map(function (v) { var h = v.priceHistory, x = byId[v.id];
+  return { id: v.id, title: v.title, model: v.model, alt: +h[h.length - 2].price, neu: +v.price, location: v.location, url: v.url, score: x ? x.shown : null, passt: !!x };
+}).sort(function (a, b) { return (b.alt - b.neu) - (a.alt - a.neu); });
 process.stdout.write(JSON.stringify({ passing: list.length, threshold: threshold, rule: "angezeigter Score (gerundet) >= " + threshold, hits: hits, top: list.slice(0, 5),
-  pushRule: since ? "neu seit " + since + " und unter den besten " + TOP + " (ab " + cut + " Punkten)" : "neu-seit fehlt, keine Push-Auswertung", push: push, all: list }, null, 1) + "\n");
+  pushRule: since ? "neu seit " + since + " und unter den besten " + TOP + " (ab " + cut + " Punkten)" : "neu-seit fehlt, keine Push-Auswertung", push: push, priceDrops: priceDrops, all: list }, null, 1) + "\n");
