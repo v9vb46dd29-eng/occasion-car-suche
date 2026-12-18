@@ -1,0 +1,1127 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Occasion-Suche</title>
+<meta name="claude:search" content="Persönliche Occasion-Suche für die Schweiz: Ein Dashboard listet passende Gebrauchtwagen (Vans, SUVs, Kombis) aus Inseratportalen mit einem nachvollziehbaren Score aus Preis, Gesamtkosten, Platz und Zustand. Filter, Nutzungsprofil und Gewichte sind einstellbar, eine wöchentliche Suche füllt die Liste. Ähnlich einer Autobörse mit Bewertungsmodell, im Stil einer iOS-App.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: iOS-App – grosser Titel, gruppierte Listen, Tab-Leiste unten, Fahrzeugdetails als Bottom Sheet; Inhalt max. 640 px breit. */
+:root{
+  --bg:#f2f2f7; --cell:#ffffff; --cell-hi:#e5e5ea; --fill:rgba(118,118,128,.12); --seg-on:#ffffff;
+  --label:#000000; --label2:rgba(60,60,67,.64); --label3:rgba(60,60,67,.3); --sep:rgba(60,60,67,.22);
+  --tint:#007aff; --tint-fg:#ffffff;
+  --ok-text:#1f7a36; --ok-bg:rgba(52,199,89,.16); --vh-bg:#248a3d; --vh-fg:#ffffff;
+  --warn-text:#b35300; --warn-bg:rgba(255,149,0,.15); --warn-line:#ff9500;
+  --bad-text:#d70015; --star:#e08600;
+  --bar:rgba(249,249,251,.86); --scrim:rgba(0,0,0,.32); --toast:rgba(36,36,38,.94); --toast-fg:#ffffff; --switch-on:#34c759;
+  --c-preis:#34c759; --c-tco:#ff9500; --c-platz:#ff2d55; --c-km:#32ade6; --c-alter:#af52de; --c-hist:#30b0c7; --c-kurz:#ffcc00; --c-ausst:#5856d6; --c-reifen:#8e8e93; --c-akku:#a2845e; --c-rest:#c7c7cc;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,"Segoe UI",Roboto,sans-serif;
+  --font-d:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",system-ui,"Segoe UI",Roboto,sans-serif;
+  --r:12px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#000000; --cell:#1c1c1e; --cell-hi:#2c2c2e; --fill:rgba(118,118,128,.24); --seg-on:#636366;
+  --label:#ffffff; --label2:rgba(235,235,245,.64); --label3:rgba(235,235,245,.3); --sep:rgba(84,84,88,.65);
+  --tint:#0a84ff; --tint-fg:#ffffff;
+  --ok-text:#30d158; --ok-bg:rgba(48,209,88,.18); --vh-bg:#30d158; --vh-fg:#000000;
+  --warn-text:#ff9f0a; --warn-bg:rgba(255,159,10,.18); --warn-line:#ff9f0a;
+  --bad-text:#ff453a; --star:#ff9f0a;
+  --bar:rgba(22,22,24,.86); --scrim:rgba(0,0,0,.55); --toast:rgba(58,58,60,.96); --toast-fg:#ffffff; --switch-on:#30d158;
+  --c-preis:#30d158; --c-tco:#ff9f0a; --c-platz:#ff375f; --c-km:#64d2ff; --c-alter:#bf5af2; --c-hist:#40c8e0; --c-kurz:#ffd60a; --c-ausst:#5e5ce6; --c-reifen:#98989d; --c-akku:#ac8e68; --c-rest:#48484a;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#000000; --cell:#1c1c1e; --cell-hi:#2c2c2e; --fill:rgba(118,118,128,.24); --seg-on:#636366;
+  --label:#ffffff; --label2:rgba(235,235,245,.64); --label3:rgba(235,235,245,.3); --sep:rgba(84,84,88,.65);
+  --tint:#0a84ff; --tint-fg:#ffffff;
+  --ok-text:#30d158; --ok-bg:rgba(48,209,88,.18); --vh-bg:#30d158; --vh-fg:#000000;
+  --warn-text:#ff9f0a; --warn-bg:rgba(255,159,10,.18); --warn-line:#ff9f0a;
+  --bad-text:#ff453a; --star:#ff9f0a;
+  --bar:rgba(22,22,24,.86); --scrim:rgba(0,0,0,.55); --toast:rgba(58,58,60,.96); --toast-fg:#ffffff; --switch-on:#30d158;
+  --c-preis:#30d158; --c-tco:#ff9f0a; --c-platz:#ff375f; --c-km:#64d2ff; --c-alter:#bf5af2; --c-hist:#40c8e0; --c-kurz:#ffd60a; --c-ausst:#5e5ce6; --c-reifen:#98989d; --c-akku:#ac8e68; --c-rest:#48484a;
+  color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--label);font:17px/1.35 var(--font);-webkit-font-smoothing:antialiased;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:10px calc(96px + env(safe-area-inset-bottom,0px))}
+body.has-save{padding-bottom:calc(176px + env(safe-area-inset-bottom,0px))}
+body.noscroll{overflow:hidden}
+button{font:inherit;color:inherit}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--tint);outline-offset:2px}
+.app{max-width:640px;margin:0 auto}
+.view{display:grid;gap:22px;min-width:0}
+
+/* Grosser Titel */
+.lt{display:grid;gap:2px;padding-top:6px}
+.lt h1{font:700 34px/1.12 var(--font-d);letter-spacing:.005em;margin:0;text-wrap:balance}
+.sub{font-size:15px;color:var(--label2)}
+.sub.run{color:var(--tint);font-weight:600}
+
+/* Segmentierte Auswahl */
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--fill);border-radius:9px;padding:2px;gap:2px}
+/* Sortierung: dezenter Text-Umschalter statt zweitem Segment-Balken */
+.sortline{display:flex;align-items:center;justify-content:flex-end;gap:2px;margin:-16px 0 -10px;padding-inline:8px;font-size:13px;color:var(--label2)}
+.sortline .lbl{margin-right:4px}
+.sortline button{border:0;background:none;color:var(--label2);font-size:13px;font-weight:400;padding:4px 6px;min-height:32px;border-radius:6px;cursor:pointer}
+.sortline button+button::before{content:"·";color:var(--label3);margin:0 8px 0 -4px;font-weight:400}
+.sortline button[aria-pressed="true"]{color:var(--tint);font-weight:600}
+.seg button{border:0;background:transparent;font-size:13px;font-weight:500;padding:6px 4px;min-height:32px;border-radius:7px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--seg-on);font-weight:600;box-shadow:0 3px 8px rgba(0,0,0,.12),0 1px 1px rgba(0,0,0,.04)}
+
+/* Gruppierte Listen */
+.grp{display:grid;gap:7px;min-width:0}
+.ghdr{font-size:13px;font-weight:400;text-transform:uppercase;letter-spacing:.03em;color:var(--label2);margin:0;padding-inline:16px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.gfoot{font-size:13px;color:var(--label2);margin:0;padding-inline:16px}
+.gfoot.row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px}
+.list{background:var(--cell);border-radius:var(--r);overflow:hidden;min-width:0}
+.list>*{position:relative}
+.list>*+*:not(.nosep)::before{content:"";position:absolute;top:0;left:16px;right:0;height:1px;transform:scaleY(.5);transform-origin:top;background:var(--sep)}
+.list>.car+.car::before{left:72px}
+.kv{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 16px;min-height:44px}
+.kv .k{min-width:0}
+.kv .v{color:var(--label2);text-align:right;font-variant-numeric:tabular-nums;min-width:0;overflow-wrap:anywhere}
+.kvtext{padding:11px 16px;font-size:15px;display:grid;gap:2px}
+.kvtext.sub{color:var(--label2);font-size:13px;padding-bottom:4px}
+.kvtext .status{font-weight:600;font-size:17px}
+.st-ok{color:var(--ok-text)!important;font-weight:600}.st-part{color:var(--warn-text)!important;font-weight:600}.st-bad{color:var(--bad-text)!important;font-weight:600}
+details.more>summary{list-style:none;cursor:pointer;min-height:32px}
+details.more>summary::-webkit-details-marker{display:none}
+details.more>summary::after{content:"";width:7px;height:7px;border-right:2px solid var(--label3);border-bottom:2px solid var(--label3);transform:rotate(-45deg);transition:transform .2s;margin-right:4px}
+details.more[open]>summary::after{transform:rotate(45deg)}
+
+/* Zusammenfassung */
+.hero{background:var(--cell);border-radius:var(--r);padding:14px 16px;display:grid;gap:2px}
+.hero b{font:600 20px/1.25 var(--font-d)}
+.hero.ok b{color:var(--ok-text)}
+.hero .sub{font-size:15px}
+
+/* Fahrzeugzeilen */
+.car{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;background:transparent;border:0;padding:12px 12px 12px 16px;cursor:pointer}
+.car:active{background:var(--cell-hi)}
+.car.seen .mid,.car.seen .price{opacity:.6}
+.ring{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:700 15px var(--font-d);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.ring.vh{background:var(--vh-bg);color:var(--vh-fg)}
+.ring.h{box-shadow:inset 0 0 0 2.5px var(--vh-bg);color:var(--ok-text)}
+.ring.lo{background:var(--fill);color:var(--label2)}
+.ring.na,.ring.inc{box-shadow:inset 0 0 0 2px var(--warn-line);color:var(--warn-text);font-size:12px}
+.ring.big{width:64px;height:64px;font-size:22px}
+.ring.big.na,.ring.big.inc{font-size:16px}
+.mid{display:grid;gap:1px;min-width:0}
+.ctitle{font-weight:600;overflow-wrap:anywhere;line-height:1.25}
+.star{color:var(--star)}
+.heart{color:#ff2d55}
+.cline{font-size:15px;color:var(--label2);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;line-height:1.3}
+@media (max-width:420px){.car{grid-template-columns:40px minmax(0,1fr) auto;gap:10px;padding-right:10px}.ring{width:40px;height:40px;font-size:14px}.list>.car+.car::before{left:66px}.price{font-size:15px}}
+.cflags{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.tag{font-size:12px;font-weight:600;padding:2px 7px;border-radius:6px;background:var(--fill);color:var(--label2)}
+.tag.warn{background:var(--warn-bg);color:var(--warn-text)}
+.tag.deal{background:var(--ok-bg);color:var(--ok-text)}
+.right{display:flex;align-items:center;gap:8px}
+.price{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.chev{width:8px;height:13px;flex:none}
+.chev path{fill:none;stroke:var(--label3);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.empty{padding:28px 16px;text-align:center;color:var(--label2);display:grid;gap:4px}
+.empty b{color:var(--label);font-size:17px}
+.rest{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 16px;font-size:15px}
+.rest a{color:var(--label);text-decoration:none}
+.rest .p{font-variant-numeric:tabular-nums;color:var(--label2)}
+.rest .r{grid-column:1 / 3;font-size:13px;color:var(--label2)}
+.rest .linkbtn{grid-column:1 / 3;justify-self:start;min-height:32px;font-size:15px}
+.rest .racts{grid-column:1 / 3;display:flex;gap:18px}
+.rest .racts .linkbtn{min-height:32px;font-size:15px}
+
+/* Bedienelemente */
+.btn{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:50px;border-radius:12px;border:0;background:var(--tint);color:var(--tint-fg);font-weight:600;font-size:17px;cursor:pointer;text-decoration:none}
+.btn.plain{background:var(--fill);color:var(--tint)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.linkbtn{background:none;border:0;padding:0;color:var(--tint);cursor:pointer;min-height:44px;font-size:inherit}
+.linkbtn:disabled{opacity:.4;cursor:not-allowed}
+.cellbtn{display:block;width:100%;text-align:left;background:none;border:0;color:var(--tint);padding:11px 16px;min-height:44px;cursor:pointer}
+.sel{position:relative;display:inline-flex;align-items:center;min-width:0}
+.sel select{appearance:none;-webkit-appearance:none;border:0;background:transparent;color:var(--label2);font:inherit;text-align:right;text-align-last:right;padding:4px 18px 4px 0;min-height:32px;cursor:pointer;max-width:100%}
+.sel::after{content:"";position:absolute;right:3px;top:50%;width:6px;height:6px;margin-top:-5px;border-right:1.6px solid var(--label3);border-bottom:1.6px solid var(--label3);transform:rotate(45deg);pointer-events:none}
+.slider{padding-bottom:8px}
+.slider .kv{padding-bottom:2px}
+.slider output{color:var(--label);font-weight:600;font-variant-numeric:tabular-nums}
+.slider input[type=range]{width:100%;accent-color:var(--tint);min-height:32px;display:block}
+.slider>input[type=range]{width:calc(100% - 32px);margin:0 16px}
+.stepper{display:flex;align-items:center;gap:6px;padding-inline:8px}
+.stepper input{flex:1;min-width:0}
+.stepbtn{width:44px;height:44px;border:0;background:none;color:var(--tint);font-size:24px;cursor:pointer;flex:none}
+.switch{cursor:pointer}
+.switch input{position:absolute;opacity:0;width:1px;height:1px}
+.track{width:51px;height:31px;border-radius:999px;background:var(--fill);position:relative;flex:none;transition:background .2s}
+.track::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#ffffff;box-shadow:0 3px 8px rgba(0,0,0,.15),0 1px 1px rgba(0,0,0,.16);transition:left .2s}
+.switch input:checked+.track{background:var(--switch-on)}
+.switch input:checked+.track::after{left:22px}
+.switch input:focus-visible+.track{outline:2px solid var(--tint);outline-offset:2px}
+.switch input:disabled+.track{opacity:.5}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:10px 16px 12px}
+.chip{position:relative}
+.chip input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.chip span{display:inline-flex;align-items:center;min-height:34px;padding:5px 12px;border-radius:999px;font-size:15px;background:var(--fill);color:var(--label);cursor:pointer;user-select:none}
+.chip input:checked+span{background:var(--tint);color:var(--tint-fg)}
+.chip input:focus-visible+span{outline:2px solid var(--tint);outline-offset:2px}
+.mini{display:flex;gap:14px;text-transform:none;letter-spacing:0}
+.mini button{background:none;border:0;padding:0;color:var(--tint);font-size:15px;min-height:32px;cursor:pointer}
+.wgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;padding:6px 16px 12px}
+.wgrid label{display:grid;gap:3px;font-size:13px;color:var(--label2)}
+.wgrid input{font:inherit;font-size:16px;min-height:40px;padding:6px 10px;border-radius:9px;border:0;background:var(--fill);color:var(--label);width:100%;font-variant-numeric:tabular-nums}
+.crit{padding:12px 16px;display:grid;gap:6px}
+.crit .ch{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.crit .ch b{font-weight:600}
+.crit .share{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.crit .share small{font-weight:400;color:var(--label2);font-size:13px}
+.crit input[type=range]{width:100%;accent-color:var(--tint);min-height:32px;display:block;margin:0}
+.crit .rule{font-size:13px;color:var(--label2);line-height:1.4}
+.crit .ex{font-size:13px;line-height:1.4;padding:6px 10px;border-radius:9px;background:var(--fill)}
+.crit .wgrid{padding:0}
+.crit.off .share,.crit.off .ex{opacity:.5}
+.crit .sel{justify-self:start}
+.rk{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:baseline;padding:10px 16px;font-size:15px}
+.rk .n{font-weight:600;font-variant-numeric:tabular-nums}
+.rk .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rk .d{font-size:13px;color:var(--label2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.kv.mcar .k{flex:none}.kv.mcar .sel{flex:1;justify-content:flex-end}.kv.mcar select{width:100%;color:var(--tint);text-overflow:ellipsis}
+.kvtext.why{padding-top:0;margin-top:-8px}
+input.zip{width:7.5em;font:inherit;text-align:right;color:var(--tint);background:transparent;border:0;padding:4px 0}
+input.zip:focus-visible{outline:2px solid var(--tint);outline-offset:2px;border-radius:4px}
+.mcls{font-size:13px;color:var(--label2);padding:10px 16px 0;margin:0;font-weight:400}
+.mcls+.chips{padding-top:6px}
+.up{color:var(--ok-text)}.down{color:var(--bad-text)}
+.msg{font-size:15px;padding:10px 16px;border-radius:var(--r);background:var(--cell);margin:0}
+.msg.bad{color:var(--bad-text)}.msg.ok{color:var(--ok-text)}.msg.warn{color:var(--warn-text)}
+
+/* Tab-Leiste */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--bar);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);
+  box-shadow:0 -0.5px 0 var(--sep);padding:4px max(16px,env(safe-area-inset-right,0px)) calc(4px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.tabbar .in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr)}
+.tab{display:grid;justify-items:center;gap:2px;background:none;border:0;padding:4px 0;min-height:49px;cursor:pointer;color:var(--label2);font-size:10px;font-weight:500}
+.tab svg{width:26px;height:26px}
+.tab svg *{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tab[aria-selected="true"]{color:var(--tint)}
+.savebar{position:fixed;left:0;right:0;bottom:calc(57px + env(safe-area-inset-bottom,0px));z-index:19;padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px));padding-block:8px}
+.savebar .in{max-width:640px;margin:0 auto;background:var(--cell);border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.14),0 0 0 .5px var(--sep);padding:10px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center}
+.savebar .info{font-size:13px;color:var(--label2);min-width:0}
+.savebar .info b{display:block;color:var(--label);font-size:15px}
+.savebar .btn{min-height:40px;font-size:15px;padding:0 14px;width:auto}
+#autoMsg{position:fixed;z-index:40;left:50%;transform:translateX(-50%);bottom:calc(68px + env(safe-area-inset-bottom,0px));width:min(600px,calc(100% - 32px));
+  background:var(--toast);color:var(--toast-fg);border-radius:14px;padding:12px 16px;font-size:15px;box-shadow:0 8px 28px rgba(0,0,0,.25);display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;cursor:pointer}
+body.has-save #autoMsg{bottom:calc(140px + env(safe-area-inset-bottom,0px))}
+#autoMsg.bad::before,#autoMsg.ok::before,#autoMsg.warn::before{content:"";width:8px;height:8px;border-radius:50%;flex:none;background:var(--c-preis)}
+#autoMsg.bad::before{background:var(--bad-text)}#autoMsg.warn::before{background:var(--warn-line)}
+#autoMsg button{background:none;border:0;color:#64d2ff;font-weight:600;padding:0;min-height:32px;cursor:pointer}
+
+/* Bottom Sheet */
+#sheet{position:fixed;inset:0;z-index:50}
+.scrim{position:absolute;inset:0;background:var(--scrim);animation:fade .2s ease-out}
+.panel{position:absolute;left:0;right:0;bottom:0;margin:0 auto;max-width:680px;max-height:calc(100% - 28px - env(safe-area-inset-top,0px));background:var(--bg);border-radius:14px 14px 0 0;display:flex;flex-direction:column;animation:up .28s cubic-bezier(.2,.8,.2,1);box-shadow:0 -8px 30px rgba(0,0,0,.18)}
+.shead{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:6px max(16px,env(safe-area-inset-right,0px)) 6px max(16px,env(safe-area-inset-left,0px));position:relative}
+.shead::before{content:"";position:absolute;top:6px;left:50%;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:var(--label3)}
+.shead h2{grid-column:2;font-size:17px;font-weight:600;margin:12px 0 0;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60vw}
+.shead .linkbtn{grid-column:3;justify-self:end;font-weight:600;margin-top:12px}
+.sbody{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:8px max(16px,env(safe-area-inset-right,0px)) calc(28px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:grid;gap:22px}
+.shero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center}
+.shero .bigp{font:700 28px/1.1 var(--font-d);font-variant-numeric:tabular-nums}
+.shero .sub{grid-column:1}
+.shero .ring{grid-row:1 / 3;grid-column:2}
+.shero .lvl{grid-column:2;font-size:12px;font-weight:600;color:var(--label2);text-align:center}
+.summary{margin:0;font-size:15px;color:var(--label);background:var(--cell);border-radius:var(--r);padding:12px 16px}
+.acts{display:grid;gap:10px}
+.toggles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.toggles button{display:grid;justify-items:center;gap:2px;border:0;border-radius:12px;background:var(--cell);color:var(--tint);padding:9px 4px;min-height:58px;font-size:13px;font-weight:500;cursor:pointer}
+.toggles button span{font-size:20px;line-height:1}
+.toggles button[aria-pressed="true"]{background:var(--tint);color:var(--tint-fg)}
+.toggles button:disabled{opacity:.4;cursor:not-allowed}
+.flagrow{display:flex;gap:10px;align-items:baseline;padding:10px 16px;font-size:15px}
+.flagrow i{width:8px;height:8px;border-radius:50%;flex:none;background:var(--label3);transform:translateY(-1px)}
+.flagrow.warn i{background:var(--warn-line)}.flagrow.deal i{background:var(--c-preis)}
+.bar{display:flex;gap:1px;height:8px;border-radius:4px;overflow:hidden;background:var(--fill);margin:12px 16px 4px}
+.bar i{display:block;height:100%}
+.bar i.unk{background:repeating-linear-gradient(135deg,var(--label3) 0 2px,transparent 2px 5px)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:8px;transform:translateY(-1px)}
+.foot{font-size:13px;color:var(--label2);margin:0;padding-inline:16px;display:grid;gap:6px}
+@keyframes up{from{transform:translateY(100%)}to{transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media (max-width:380px){.car{grid-template-columns:40px minmax(0,1fr) auto;gap:10px}.ring{width:40px;height:40px;font-size:14px}.list>.car+.car::before{left:66px}}
+</style>
+
+<div class="app">
+  <!-- Autos -->
+  <section class="view" id="view-autos" aria-labelledby="h-autos">
+    <header class="lt">
+      <h1 id="h-autos">Occasion-Suche</h1>
+      <span class="sub" id="lastUpdate">Lade Daten …</span>
+      <span class="sub run" id="runBadge" hidden></span>
+    </header>
+    <div class="seg" id="seg" role="group" aria-label="Anzeigen">
+      <button type="button" data-v="alle" aria-pressed="true">Alle</button>
+      <button type="button" data-v="merken" aria-pressed="false">Gemerkt</button>
+      <button type="button" data-v="deal" aria-pressed="false">Schnäppchen</button>
+    </div>
+    <div class="sortline" id="sortSeg" role="group" aria-label="Sortieren nach">
+      <span class="lbl" aria-hidden="true">Sortieren:</span>
+      <button type="button" data-s="beste" aria-pressed="true">Beste</button>
+      <button type="button" data-s="neuste" aria-pressed="false">Neuste</button>
+    </div>
+    <div class="hero" id="verdict"><b>Lade Ergebnisse …</b></div>
+    <div class="grp">
+      <h2 class="ghdr" id="topHdr">Beste fünf</h2>
+      <div class="list" id="topCards"></div>
+      <div class="gfoot row"><span id="filterSum">—</span><button type="button" class="linkbtn" id="toFilter">Filter ändern</button></div>
+    </div>
+    <details class="grp more" id="restBox">
+      <summary class="ghdr" id="restSum">Weitere Fahrzeuge</summary>
+      <div class="list" id="restList"></div>
+    </details>
+  </section>
+
+  <!-- Filter -->
+  <section class="view" id="view-filter" aria-labelledby="h-filter" hidden>
+    <header class="lt" id="profileTop">
+      <h1 id="h-filter">Filter</h1>
+      <span class="sub">Die Liste passt sich sofort an. Gespeicherte Filter gelten auch für die automatische Suche.</span>
+    </header>
+    <details class="grp more" id="profileGrp">
+      <summary class="ghdr"><span>Profil</span><span class="mini" id="prSum" style="margin-left:auto;margin-right:10px;color:var(--label2)"></span></summary>
+      <div class="list">
+        <label class="kv" for="prZip"><span class="k">Wohnort (PLZ)</span><span class="v"><input id="prZip" class="zip" inputmode="numeric" maxlength="4" autocomplete="postal-code" placeholder="z.B. 4051"></span></label>
+        <div class="kvtext sub nosep" id="prPlace" aria-live="polite"></div>
+        <label class="kv" for="prKurz"><span class="k">Kurzstrecken</span><span class="sel"><select id="prKurz"><option value="oft">meistens</option><option value="gemischt">gemischt</option><option value="selten">selten</option></select></span></label>
+        <label class="kv" for="prLaden"><span class="k">Laden zu Hause (Steckdose)</span><span class="sel"><select id="prLaden"><option value="keine">nein</option><option value="zuhause">ja</option></select></span></label>
+        <label class="kv" for="prPlatz"><span class="k">Platzbedarf im Kofferraum</span><span class="sel"><select id="prPlatz"><option value="gross">gross</option><option value="mittel">mittel</option><option value="klein">klein</option></select></span></label>
+        <label class="kv switch" for="prKinder"><span class="k">Kleine Kinder (Kindersitze)</span><input type="checkbox" id="prKinder"><span class="track" aria-hidden="true"></span></label>
+        <label class="kv switch" for="prLang"><span class="k">Lange Ferienfahrten</span><input type="checkbox" id="prLang"><span class="track" aria-hidden="true"></span></label>
+        <label class="kv switch" for="prSeats7"><span class="k">7 Plätze nötig</span><input type="checkbox" id="prSeats7"><span class="track" aria-hidden="true"></span></label>
+        <label class="kv" for="prKm"><span class="k">km pro Jahr</span><span class="v"><input id="prKm" class="zip" type="number" inputmode="numeric" min="1000" step="1000"></span></label>
+        <label class="kv" for="prBudget"><span class="k">Firecrawl-Credits pro Monat</span><span class="v"><input id="prBudget" class="zip" type="number" inputmode="numeric" min="0" step="50"></span></label>
+      </div>
+      <div class="ghdr" style="margin-top:6px"><span>Fahrzeugklassen</span></div>
+      <div class="list"><div class="chips" id="prClasses"></div></div>
+      <div class="list" style="margin-top:8px"><button type="button" class="cellbtn" id="prSave">Profil speichern</button></div>
+      <p class="gfoot" id="prMsg" role="status" hidden></p>
+      <p class="gfoot" id="prFoot">Platzbedarf gross heisst: Kinderwagen, Velo und Feriengepäck zugleich. Das Profil legt Standardgewichte und Annahmen fest (z.B. Diesel-Abzug bei vielen Kurzstrecken, Strompreis mit Laden zu Hause) und wählt die Modelle der Klassen aus. Die Suche liest es bei jedem Lauf.</p>
+    </details>
+    <div class="grp">
+      <h2 class="ghdr">Budget und Zustand</h2>
+      <div class="list">
+        <div class="slider">
+          <div class="kv"><label class="k" for="pPrice">Preis bis</label><output id="oPrice" for="pPrice">—</output></div>
+          <div class="stepper"><button type="button" class="stepbtn" id="priceMinus" aria-label="500 Franken weniger">−</button>
+            <input type="range" id="pPrice" min="6000" max="30000" step="500" value="14000">
+            <button type="button" class="stepbtn" id="pricePlus" aria-label="500 Franken mehr">+</button></div>
+        </div>
+        <div class="slider">
+          <div class="kv"><label class="k" for="pKm">Kilometer bis</label><output id="oKm" for="pKm">—</output></div>
+          <input type="range" id="pKm" min="20000" max="150000" step="5000" value="100000">
+        </div>
+        <div class="slider">
+          <div class="kv"><label class="k" for="pAge">Alter bis</label><output id="oAge" for="pAge">—</output></div>
+          <input type="range" id="pAge" min="2" max="12" step="1" value="10">
+        </div>
+      </div>
+    </div>
+    <div class="grp">
+      <h2 class="ghdr">Fahrzeug</h2>
+      <div class="list">
+        <label class="kv" for="pSeats"><span class="k">Sitzplätze</span><span class="sel"><select id="pSeats"><option value="5">ab 5</option><option value="7">ab 7</option></select></span></label>
+        <label class="kv" for="pGear"><span class="k">Getriebe</span><span class="sel"><select id="pGear"><option value="alle">Alle</option><option value="manuell">Nur manuell</option><option value="automat">Nur Automat</option></select></span></label>
+        <label class="kv" for="pDrive"><span class="k" id="pDriveLbl">Fahrzeit ab Wohnort</span><span class="sel"><select id="pDrive"><option value="0">Ganze Schweiz</option><option value="60">bis 1 h</option><option value="90">bis 1 h 30</option><option value="120">bis 2 h</option></select></span></label>
+      </div>
+    </div>
+    <div class="grp">
+      <div class="ghdr"><span>Antrieb</span><span class="mini"><button type="button" data-all="pDrives">Alle</button><button type="button" data-none="pDrives">Keine</button></span></div>
+      <div class="list"><div class="chips" id="pDrives"></div></div>
+      <p class="gfoot">Mild-Hybride zählen zu ihrem Grundmotor (Benzin oder Diesel). Elektroautos bewertet der Score zusätzlich nach Akku und Reichweite.</p>
+    </div>
+    <div class="grp">
+      <div class="ghdr"><span>Modelle</span><span class="mini"><button type="button" data-all="pModels">Alle</button><button type="button" data-none="pModels">Keine</button></span></div>
+      <div class="list" id="pModels"></div>
+      <p class="gfoot">Nur Personenwagen mit Seitenfenstern hinten, keine Kastenwagen. Hybrid- und Elektroversionen zählen zum jeweiligen Modell (z.B. ë-Berlingo XL unter Berlingo XL). Bei Kombis nur die Kombiversion. Kompakt-SUVs haben wenig Kofferraum und erhalten weniger Platzpunkte.</p>
+    </div>
+    <div class="grp" id="modelGrp">
+      <h2 class="ghdr">Bewertungsmodell</h2>
+      <div class="list">
+        <div class="kvtext"><b>So entsteht der Score</b><span class="sub">Jedes Kriterium wird von 0 bis 100 % erfüllt. Erfüllung × Anteil ergibt die Punkte, die Summe ist der Score (0–100). Die Regler legen das Gewicht fest; die Anteile werden automatisch so umgerechnet, dass sie zusammen 100 ergeben. Fehlen bei Historie, Ausstattung, Bereifung oder Akku alle Angaben, fällt das Kriterium für dieses Auto weg und die übrigen zählen entsprechend mehr.</span></div>
+        <div class="nosep" id="mShareBar"></div>
+        <label class="kv mcar" for="mCar"><span class="k">Beispielauto</span><span class="sel"><select id="mCar"></select></span></label>
+        <div class="kvtext nosep" id="mCarSum"></div>
+      </div>
+      <p class="gfoot">Ändern wirkt sofort auf die Liste. Erst «Speichern» übernimmt das Modell für die wöchentliche Suche und den Push ab 60 Punkten.</p>
+    </div>
+    <div class="grp">
+      <h2 class="ghdr">Kriterien</h2>
+      <div class="list" id="mCrit"></div>
+    </div>
+    <div class="grp">
+      <h2 class="ghdr">Zusatzregeln</h2>
+      <div class="list">
+        <div class="kvtext sub">Bestätigte Anhängerkupplung: Bonuspunkte obendrauf (höchstens 100). Fehlt die Angabe, gibt es keinen Abzug.</div>
+        <div class="wgrid nosep" id="mExtra"></div>
+        <div class="kvtext sub">Ein fester Score braucht Preis, Kilometer, Jahrgang, Gesamtkosten und Platz. Fehlt etwas davon, zeigt die Liste eine Spanne: tiefster und höchster möglicher Wert.</div>
+        <div class="kvtext sub">Ampel: ab 70 guter Treffer (Ring), ab 82 sehr guter Treffer (gefüllter Kreis).</div>
+      </div>
+    </div>
+    <div class="grp">
+      <h2 class="ghdr">Annahmen für die Gesamtkosten</h2>
+      <div class="list">
+        <div class="kvtext sub">Gesamtkosten = Wertverlust + Treibstoff oder Strom + Service + Reparaturreserve + fehlender Radsatz über die Haltedauer. Service und Reserve steigen mit Alter und km, die Reserve hängt zusätzlich vom Modell ab.</div>
+        <div class="wgrid nosep" id="tGrid"></div>
+      </div>
+    </div>
+    <div class="grp">
+      <h2 class="ghdr">Rangliste mit diesem Modell</h2>
+      <div class="list" id="mRank"></div>
+      <div class="list" style="margin-top:8px"><button type="button" class="cellbtn" id="resetWeights">Standardmodell wiederherstellen</button></div>
+      <p class="gfoot" id="mRankFoot"></p>
+    </div>
+    <details class="grp more" id="advBox">
+      <summary class="ghdr">Erweitert</summary>
+      <div class="list">
+        <div class="kvtext sub">Plattformen</div>
+        <div class="chips nosep" id="pPlatforms"></div>
+      </div>
+    </details>
+    <p class="msg" id="paramMsg" hidden></p>
+  </section>
+
+  <!-- Suche -->
+  <section class="view" id="view-suche" aria-labelledby="h-suche" hidden>
+    <header class="lt"><h1 id="h-suche">Suche</h1></header>
+    <div class="grp">
+      <div class="list">
+        <div class="kvtext"><span class="status" id="runStatus">—</span><span class="sub" id="runSub">—</span></div>
+        <label class="kv switch" for="autoToggle"><span class="k">Jede Woche suchen</span><input type="checkbox" id="autoToggle" disabled><span class="track" aria-hidden="true"></span></label>
+      </div>
+    </div>
+    <button type="button" class="btn" id="runNow" disabled>Jetzt suchen</button>
+    <div class="grp">
+      <h2 class="ghdr">Letzter Lauf</h2>
+      <div class="list" id="platList"></div>
+      <p class="gfoot" id="runSummary"></p>
+      <div class="gfoot row"><span id="nextRun">Nächster Lauf: —</span><button type="button" class="linkbtn" id="refreshStatus" disabled>Status prüfen</button></div>
+    </div>
+    <details class="grp more">
+      <summary class="ghdr">Frühere Läufe</summary>
+      <div class="list" id="runHist"></div>
+    </details>
+    <div class="grp">
+      <h2 class="ghdr">So wird bewertet</h2>
+      <div class="list">
+        <div class="kvtext"><b>Score 0–100</b><span class="sub">Am meisten zählen Preis gegenüber dem Markt, Gesamtkosten, Platz, Kilometer und Alter. Dazu kommen Vorgeschichte, Eignung für Kurzstrecken, Ausstattung und Bereifung. Jedes Kriterium mit Anteil, Regel und Beispiel steht unter Filter › Bewertungsmodell.</span></div>
+        <div class="kvtext"><b>Gesamtkosten</b><span class="sub">Wertverlust, Treibstoff oder Strom (km pro Jahr im Profil), Service, Reparaturreserve und Reifen über 5 Jahre. Die Reserve hängt vom Modell ab (z.B. PureTech-Zahnriemen teuer, Toyota und Kia günstig). Service und Reserve steigen mit Alter und Kilometern: Ein jüngeres Auto mit wenig km kommt günstiger weg. Das günstigste passende Auto erhält die vollen TCO-Punkte, ab 40 % teurer gibt es keine mehr.</span></div>
+        <div class="kvtext"><b>Grün ab 70</b><span class="sub">Gefüllter Kreis ab 82 = sehr guter Treffer, Ring ab 70 = guter Treffer.</span></div>
+        <div class="kvtext"><b>Spanne statt Zahl</b><span class="sub">Es fehlen noch mindestens 3 Vergleichsangebote, darum ist der Preis noch nicht bewertet.</span></div>
+        <div class="kvtext"><b>Hybrid und Elektro</b><span class="sub">Gesamtkosten mit Strompreis statt Benzin (ohne Laden zu Hause CHF 0.50/kWh, weil meist öffentlich geladen wird; mit Laden zu Hause CHF 0.30), höherem Wertverlust und tieferem Service. Elektroautos erhalten den Teil «Akku/Reichweite»: Akkuzustand (SOH), Reichweite für lange Fahrten, Akku-Garantie, Ladestecker und Wärmepumpe. Ohne Akkuzertifikat gibt es Abzug, nicht neutral. Plug-in-Hybride ohne Laden zu Hause zählen fast wie Benziner, Mild-Hybride wie ihr Grundmotor.</span></div>
+        <div class="kvtext"><b>Platz</b><span class="sub">Zählt der Kofferraum mit 5 Sitzen (Liter, meist Modellwert, Schätzung), nicht die Aussenlänge. So treten Vans, SUVs und Kombis fair gegeneinander an: Ein Hochdachkombi wie der Berlingo XL liegt vorne, ein Touran etwa gleichauf mit einem Kodiaq, ein Octavia Combi vor einem Karoq. Wie viel Kofferraum volle Punkte gibt, hängt vom Platzbedarf im Profil ab.</span></div>
+        <div class="kvtext"><b>★ und ★★ Schnäppchen</b><span class="sub">Unter den günstigsten 10 % bzw. 5 % gleicher Modelle, umgerechnet auf Kilometer und Jahrgang. Ab 35 % unter dem fairen Preis gibt es keinen Stern, sondern einen Warnhinweis.</span></div>
+      </div>
+      <p class="gfoot">Regeln und Kostenwerte beruhen auf Allgemeinwissen und Schätzungen. Alle Gewichte und Schwellen mit Erklärung findest du unter Filter › Bewertungsmodell.</p>
+    </div>
+  </section>
+</div>
+
+<p class="msg" id="autoMsg" hidden></p>
+
+<div class="savebar" id="saveBar" hidden>
+  <div class="in">
+    <span class="info"><b>Nicht gespeichert</b><span id="saveInfo"></span></span>
+    <button type="button" class="btn plain" id="resetParams">Zurück</button>
+    <button type="button" class="btn" id="saveParams">Speichern</button>
+  </div>
+</div>
+
+<nav class="tabbar" aria-label="Bereiche">
+  <div class="in" role="tablist">
+    <button type="button" class="tab" role="tab" id="tab-autos" data-t="autos" aria-selected="true" aria-controls="view-autos">
+      <svg viewBox="0 0 26 26" aria-hidden="true"><path d="M5 14l2-5.2A2 2 0 0 1 8.9 7.5h8.2a2 2 0 0 1 1.9 1.3L21 14"/><rect x="3.5" y="14" width="19" height="6" rx="1.8"/><path d="M6 20v2M20 20v2"/><circle cx="7.6" cy="17" r=".6"/><circle cx="18.4" cy="17" r=".6"/></svg>Autos</button>
+    <button type="button" class="tab" role="tab" id="tab-filter" data-t="filter" aria-selected="false" aria-controls="view-filter">
+      <svg viewBox="0 0 26 26" aria-hidden="true"><path d="M4 7h11M19 7h3M4 13h4M12 13h10M4 19h12M20 19h2"/><circle cx="17" cy="7" r="2"/><circle cx="10" cy="13" r="2"/><circle cx="18" cy="19" r="2"/></svg>Filter</button>
+    <button type="button" class="tab" role="tab" id="tab-suche" data-t="suche" aria-selected="false" aria-controls="view-suche">
+      <svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="11.5" cy="11.5" r="6.5"/><path d="M16.3 16.3L22 22"/></svg>Suche</button>
+  </div>
+</nav>
+
+<div id="sheet" hidden>
+  <div class="scrim" id="sheetScrim"></div>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="shead"><h2 id="sheetTitle">Fahrzeug</h2><button type="button" class="linkbtn" id="sheetClose">Fertig</button></div>
+    <div class="sbody" id="sheetBody"></div>
+  </div>
+</div>
+
+<script src="katalog.js"></script>
+<script src="plz.js"></script>
+<script src="score.js"></script>
+<script>
+(function(){
+  "use strict";
+  var SERVER="Claude Code Remote", RUN_LOCK_MIN=25;
+  state.sortMode=(function(){try{return localStorage.getItem("occasion-sort")==="neuste"?"neuste":"beste"}catch(e){return "beste"}})();state.runs=[];state.automation=null;state.canWrite=true;state.togglePending=false;state.loaded=false;
+  var db=null, mcp=null;
+  function $(id){return document.getElementById(id)}
+  function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+  function fmtDate(iso){if(!iso)return "—";var d=new Date(iso);if(isNaN(d))return String(iso);
+    return d.toLocaleDateString("de-CH",{weekday:"short",day:"2-digit",month:"2-digit"})+", "+d.toLocaleTimeString("de-CH",{hour:"2-digit",minute:"2-digit"})}
+  function fmtTime(iso){var d=new Date(iso);return isNaN(d)?"—":d.toLocaleTimeString("de-CH",{hour:"2-digit",minute:"2-digit"})}
+  function show(id,text,kind){var m=$(id);m.textContent=text||"";m.className="msg"+(kind?" "+kind:"");m.hidden=!text}
+
+
+  /* ---------- Render: Filter ---------- */
+  function renderParams(){
+    var p=state.params;
+    $("pPrice").value=p.maxPrice;$("oPrice").textContent=chfShort(p.maxPrice);$("pPrice").setAttribute("aria-valuetext",chfShort(p.maxPrice));
+    $("pKm").value=p.maxKm;$("oKm").textContent=num(p.maxKm)+" km";$("pKm").setAttribute("aria-valuetext",num(p.maxKm)+" Kilometer");
+    $("pAge").value=p.maxAgeYears;$("oAge").textContent=p.maxAgeYears+" Jahre";$("pAge").setAttribute("aria-valuetext",p.maxAgeYears+" Jahre");
+    $("pSeats").value=String(p.minSeats);$("pGear").value=p.gear;
+    $("pDrive").value=String(p.maxDrive||0);$("pGF").value=p.gearFuel==="bevorzugen"?"bevorzugen":"neutral";
+    chipSet("pDrives",DRIVES,drivesOf(p),"d");modelChips(modelsOf(p));chipSet("pPlatforms",PLATFORMS,p.platforms,"pl");
+    numSet("tGrid","t",T_LABELS,normT(p.tco),"tco");
+    var dirty=isDirty();$("saveBar").hidden=!dirty;document.body.classList.toggle("has-save",dirty);
+    $("saveParams").disabled=!db||!state.canWrite;
+    var mode=state.favOnly?"merken":state.dealOnly?"deal":"alle";
+    Array.prototype.forEach.call(document.querySelectorAll("#seg button"),function(b){b.setAttribute("aria-pressed",b.getAttribute("data-v")===mode?"true":"false")});
+    var parts=["bis "+chfShort(p.maxPrice),"bis "+num(p.maxKm)+" km","bis "+p.maxAgeYears+" Jahre"];
+    if(p.minSeats>5)parts.push("ab "+p.minSeats+" Plätze");
+    if(modelsOf(p).length!==MODELS.length)parts.push(modelsOf(p).length+" Modelle");
+    var ds=drivesOf(p);if(ds.length!==DRIVES.length)parts.push(ds.length&&ds.length<=2?DRIVES.filter(function(d){return ds.indexOf(d[0])>=0}).map(function(d){return d[1]}).join(", "):ds.length+" Antriebe");
+    if(p.gear!=="alle")parts.push($("pGear").selectedOptions[0].textContent);
+    if(p.maxDrive)parts.push(driveLabel(p.maxDrive).replace("≈ ",""));
+    $("filterSum").textContent=parts.join(" · ");
+  }
+  function modelChips(sel){
+    var box=$("pModels");
+    if(!box.children.length){CLASSES.forEach(function(c){
+      var ms=KATALOG.filter(function(m){return m.cls===c[0]});if(!ms.length)return;
+      var h=el("h3","mcls",c[1]);h.id="mc-"+c[0];box.appendChild(h);
+      var ch=el("div","chips");ch.setAttribute("role","group");ch.setAttribute("aria-labelledby",h.id);box.appendChild(ch);
+      ms.forEach(function(m){var l=el("label","chip");var i=document.createElement("input");i.type="checkbox";i.id="m-"+m.key;i.value=m.key;
+        i.addEventListener("change",readChips);l.appendChild(i);l.appendChild(el("span",null,MODEL_FULL[m.key]||m.label));ch.appendChild(l)})})}
+    Array.prototype.forEach.call(box.querySelectorAll("input"),function(i){i.checked=sel.indexOf(i.value)>=0});
+  }
+  /* ---------- Profil: Wohnort und Nutzung, gespeichert in config/profile ---------- */
+  var prDraft=null;
+  function prCur(){return prDraft||normProfile(state.profile||{})}
+  function renderProfile(){
+    var pr=prCur();
+    var cb=$("prClasses");
+    if(!cb.children.length){CLASSES.forEach(function(c){var l=el("label","chip");var i=document.createElement("input");i.type="checkbox";i.id="pc-"+c[0];i.value=c[0];
+      i.addEventListener("change",function(){prEdit()});l.appendChild(i);l.appendChild(el("span",null,c[1]));cb.appendChild(l)})}
+    Array.prototype.forEach.call(cb.querySelectorAll("input"),function(i){i.checked=pr.classes.indexOf(i.value)>=0});
+    if(document.activeElement!==$("prZip"))$("prZip").value=pr.zip;
+    $("prKurz").value=pr.kurz;$("prLaden").value=pr.laden;$("prPlatz").value=pr.platz;
+    $("prKinder").checked=!!pr.kinder;$("prLang").checked=!!pr.lang;$("prSeats7").checked=!!pr.seats7;
+    if(document.activeElement!==$("prKm"))$("prKm").value=pr.kmYear;
+    if(document.activeElement!==$("prBudget"))$("prBudget").value=pr.budget;
+    var inf=plzInfo(pr.zip);
+    $("prPlace").textContent=!pr.zip?"Ohne PLZ zeigt die Liste keine Fahrzeit.":inf?inf.n+" ("+inf.k+")":"Diese PLZ ist nicht bekannt.";
+    var dirty=!!prDraft&&JSON.stringify(prDraft)!==JSON.stringify(normProfile(state.profile||{}));
+    $("prSave").disabled=!db||!state.canWrite||!dirty||(pr.zip&&!inf)||!pr.classes.length;
+    $("prSave").textContent=state.profile?"Profil speichern":"Profil anlegen";
+    var cn=CLASSES.filter(function(c){return pr.classes.indexOf(c[0])>=0}).map(function(c){return c[1].split(" ")[0]});
+    $("prSum").textContent=state.profile?[inf?inf.n:"",cn.length===CLASSES.length?"alle Klassen":cn.join(", ")].filter(Boolean).join(" · "):"noch nicht eingerichtet";
+    if(state.profileLoaded&&!state.prOpened){state.prOpened=true;if(!state.profile)$("profileGrp").open=true}
+    var h=homeName();$("pDriveLbl").textContent=h?"Fahrzeit ab "+h:"Fahrzeit ab Wohnort";
+  }
+  function prEdit(){
+    var cls=Array.prototype.filter.call($("prClasses").querySelectorAll("input"),function(i){return i.checked}).map(function(i){return i.value});
+    var km=Number($("prKm").value),bu=Number($("prBudget").value),z=$("prZip").value.replace(/\D/g,"").slice(0,4);
+    var o=normProfile({zip:z,classes:cls,kurz:$("prKurz").value,laden:$("prLaden").value,platz:$("prPlatz").value,kinder:$("prKinder").checked,lang:$("prLang").checked,seats7:$("prSeats7").checked,
+      kmYear:isFinite(km)&&km>=1000?Math.round(km):prCur().kmYear,budget:isFinite(bu)&&bu>=0?Math.round(bu):prCur().budget});
+    var inf=plzInfo(o.zip);o.place=inf?inf.n:"";prDraft=o;renderProfile();
+  }
+  ["prKurz","prLaden","prPlatz","prKinder","prLang","prSeats7","prKm","prBudget"].forEach(function(id){$(id).addEventListener("change",prEdit)});
+  $("prZip").addEventListener("input",prEdit);
+  $("prSave").addEventListener("click",function(){
+    if(!db||!prDraft)return;var pr=prDraft,b=$("prSave");b.disabled=true;
+    var data=Object.assign({},pr,{updatedAt:new Date().toISOString()});
+    db.doc("config/profile").set(data).then(function(){
+      applyProfile(pr);prDraft=null;
+      /* Gewichte, Regeln und Annahmen folgen wieder dem Profil; Preis, km, Alter usw. bleiben. */
+      var np=Object.assign(normal(state.saved||DEFAULTS),{weights:null,tco:null,rules:null,models:DEFAULTS.models,modelsRev:2,minSeats:DEFAULTS.minSeats,updatedAt:new Date().toISOString()});
+      return db.doc("config/params").set(np).then(function(){state.saved=clone(np);state.params=clone(np)});
+    }).then(function(){show("prMsg","Gespeichert. Gewichte und Modelle folgen jetzt dem Profil.","ok");renderAll()})
+      .catch(function(e){show("prMsg",e&&e.code==="invalid_argument"?"Du hast hier nur Lesezugriff.":"Speichern hat nicht geklappt. Bitte nochmals versuchen.","bad");renderAll()});
+  });
+  function chipSet(id,list,sel,prefix){
+    var box=$(id);
+    if(!box.children.length){list.forEach(function(it){
+      var l=el("label","chip");var i=document.createElement("input");i.type="checkbox";i.id=prefix+"-"+it[0];i.value=it[0];
+      i.addEventListener("change",readChips);l.appendChild(i);l.appendChild(el("span",null,it[1]));box.appendChild(l)})}
+    Array.prototype.forEach.call(box.querySelectorAll("input"),function(i){i.checked=sel.indexOf(i.value)>=0});
+  }
+  var W_LABELS=[["preis","Preis vs. Markt"],["tco","Gesamtkosten"],["platz","Platz"],["km","Kilometer"],["alter","Alter"],["hist","Historie"],["kurz","Kurzstrecke"],["ausst","Ausstattung"],["reifen","Bereifung"],["akku","Akku/Reichweite (E-Auto)"],["verk","Garage/privat"],["gf","Getriebe manuell"]];
+  var T_LABELS=[["kmYear","km pro Jahr"],["years","Haltedauer (Jahre)"],["benzin","Benzin CHF/l"],["diesel","Diesel CHF/l"],["strom","Strom CHF/kWh"],["deprPct","Wertverlust % pro Jahr"],["deprPctEv","Wertverlust E-Auto % pro Jahr"],["serviceYear","Service CHF/Jahr"],["tireSet","Radsatz CHF (fehlt)"]];
+  function numSet(id,prefix,list,vals,key){
+    var box=$(id);
+    if(!box.children.length){list.forEach(function(it){
+      var l=el("label",null,it[1]);var i=document.createElement("input");i.type="number";i.inputMode="decimal";i.id=prefix+"-"+it[0];i.min="0";
+      i.step=(it[0]==="benzin"||it[0]==="diesel"||it[0]==="strom")?"0.05":"1";
+      i.addEventListener("change",function(){var n=Number(i.value);if(!isFinite(n)||n<0)return;
+        var o=Object.assign({},key==="weights"?normW(state.params.weights):normT(state.params.tco));o[it[0]]=n;
+        if(key==="tco"&&it[0]==="years"&&n<1)o.years=1;state.params[key]=o;renderAll()});
+      l.appendChild(i);box.appendChild(l)})}
+    list.forEach(function(it){var i=$(prefix+"-"+it[0]);if(document.activeElement!==i)i.value=vals[it[0]]});
+  }
+  function readChips(){
+    function vals(id){return Array.prototype.filter.call($(id).querySelectorAll("input"),function(i){return i.checked}).map(function(i){return i.value})}
+    state.params.drives=vals("pDrives");state.params.models=vals("pModels");state.params.modelsRev=2;state.params.platforms=vals("pPlatforms");renderAll();
+  }
+
+  /* ---------- Bewertungsmodell (04.11.2026): Anteile, Regeln und Beispiel für Dritte nachvollziehbar, Parameter verstellbar ---------- */
+  var SEGC={preis:"c-preis",tco:"c-tco",platz:"c-platz",km:"c-km",alter:"c-alter",hist:"c-hist",kurz:"c-kurz",ausst:"c-ausst",reifen:"c-reifen",akku:"c-akku",verk:"c-rest",gf:"c-rest"};
+  function pc(x){return Math.round(x)+" %"}
+  var CRIT=[
+    {k:"preis",name:"Preis vs. Markt",rule:function(R){return "Vergleich mit dem fairen Preis gleicher Modelle, umgerechnet auf km-Stand und Jahrgang. Marktpreis oder teurer = 0 %, "+R.preisFull+" % oder mehr darunter = 100 %, dazwischen linear. Mit weniger als 3 Vergleichsangeboten gilt "+R.preisNeutral+" %."},
+      params:[["preisFull","100 % ab … % unter Markt"],["preisNeutral","Ohne Vergleiche: Erfüllung %"]]},
+    {k:"tco",name:"Gesamtkosten",rule:function(R,T){return "Geschätzte Kosten über "+T.years+" Jahre (Annahmen weiter unten). Das günstigste passende Auto = 100 %, "+R.tcoZero+" % teurer oder mehr = 0 %, dazwischen linear."},
+      params:[["tcoZero","0 % ab … % teurer"]]},
+    {k:"platz",name:"Platz",rule:function(R){return "Kofferraum mit 5 Sitzen: bis "+num(R.platzMin)+" Liter = 0 %, ab "+num(R.platzMax)+" Liter = 100 %. "+R.schiebe+" % des Kriteriums hängen an Schiebetüren (ja voll, nein 0, unbekannt halb)."},
+      params:[["platzMin","0 % bis … Liter"],["platzMax","100 % ab … Liter"],["schiebe","Anteil Schiebetüren %"]]},
+    {k:"km",name:"Kilometer",rule:function(R){return "0 km = 100 %, "+num(R.kmZero)+" km oder mehr = 0 %, dazwischen linear."},params:[["kmZero","0 % ab … km"]]},
+    {k:"alter",name:"Alter",rule:function(R){return "Neu = 100 %, "+R.alterZero+" Jahre oder älter = 0 %, dazwischen linear."},params:[["alterZero","0 % ab … Jahren"]]},
+    {k:"hist",name:"Historie",rule:function(){return "Mittel aus Halterzahl (1 Halter 100 %, 2 → 70 %, 3 → 40 %, mehr 10 %), Nutzung (privat 100 %, Firma oder Flotte 40 %, Miete 30 %, Taxi 0) und Serviceheft (lückenlos 100 %, teilweise 50 %, fehlt 0; zählt etwas stärker). Bewertet wird, was bekannt ist."}},
+    {k:"kurz",name:"Kurzstrecke",rule:function(R){return "Wie gut der Antrieb viele kurze Fahrten verträgt: Elektro, Hybrid und Benziner 100 % (Benziner mit Zahnriemen im Öl 80 %), Erdgas 80 %, Diesel "+R.kurzDiesel+" % (Partikelfilter regeneriert auf Kurzstrecken schlecht)."},
+      params:[["kurzDiesel","Diesel: Erfüllung %"]]},
+    {k:"ausst",name:"Ausstattung",rule:function(){return "Gewichtetes Mittel der bekannten Punkte: Notbremsassistent und ISOFIX (3 Plätze voll) zählen am meisten, dann Klima, Tempomat, Leistung ab 85 kW, Dachreling, Sitz- und Frontscheibenheizung, Anhängerkupplung."}},
+    {k:"reifen",name:"Bereifung",rule:function(){return "8-fach auf Felgen 100 %, zweiter Satz ohne Felgen 70 %, Ganzjahresreifen 50 %, nur ein Satz 0 %."}},
+    {k:"akku",name:"Akku/Reichweite",rule:function(){return "Nur Elektroautos, sonst fällt es weg. Akkuzustand (70 % = 0, 90 % = voll; ohne Zertifikat 40 %) zählt am meisten, dann WLTP-Reichweite (150 km = 0, 350 km = voll) und Restgarantie, dazu Ladestecker (CHAdeMO = 0) und Wärmepumpe."}},
+    {k:"verk",name:"Verkäufer",rule:function(R){return "Garage 100 % (Gewährleistung, Vorbereitung), privat "+R.verkPrivat+" %."},params:[["verkPrivat","Privat: Erfüllung %"]]},
+    {k:"gf",name:"Getriebe",rule:function(){return neutralGF()?"Ausgeschaltet: Das Getriebe zählt nicht. Mit «Bevorzugen» zählt Handschaltung 100 %, unklar 50 %, Automat 0 (E-Autos und Vollhybride immer 100 %).":"Handschaltung 100 %, unklar 50 %, Automat 0 %. E-Autos und Vollhybride haben kein Schaltgetriebe-Risiko und erhalten immer 100 %."},gear:true}
+  ];
+  var R_LABELS=[["ahk","Bonus Anhängerkupplung (Punkte)"]];
+  function whyOf(k,v,s){
+    var R=rules(),t,x;
+    if(k==="preis"){var ref=refPrice(v);if(!ref||!isNum(v.price))return "zu wenig Vergleiche";x=100*(ref.price-v.price)/ref.price;
+      return (x>=0?pc(x)+" unter":pc(-x)+" über")+" dem fairen Preis ("+chfShort(ref.price)+")"}
+    if(k==="tco"){t=s.tco;var mn=state.ctx&&state.ctx.minTco;if(!t||!mn)return "nicht berechenbar";x=100*(t.total/mn-1);
+      return chfShort(t.total)+" über "+tcoAss().years+" J."+(x<0.5?", günstigstes passendes Auto":", "+pc(x)+" teurer als das günstigste ("+chfShort(mn)+")")}
+    if(k==="platz"){var PL=trunkOf(v);if(!PL)return "Kofferraum unbekannt";
+      return "Kofferraum ≈ "+num(PL)+" l"+(isNum(v.trunkL)&&v.trunkL>100?" (Inserat)":"")+" · Schiebetüren "+(v.slidingDoors===true?"ja":v.slidingDoors===false?"nein":"unbekannt")}
+    if(k==="km")return isNum(v.km)?num(v.km)+" km":"unbekannt";
+    if(k==="alter")return s.age!=null?s.age.toFixed(1).replace(".0","")+" Jahre":"unbekannt";
+    if(k==="hist"){var h=[];if(isNum(v.owners))h.push(v.owners+" Halter");if(v.usage)h.push(v.usage);if(v.serviceBook)h.push("Serviceheft "+v.serviceBook);return h.length?h.join(", "):"keine Angaben"}
+    if(k==="kurz"){var c=driveCat(v);return c?DRIVE_LABEL[c]+(c==="benzin"&&wetBelt(v)?", Zahnriemen im Öl":""):"Antrieb unklar"}
+    if(k==="ausst")return equipText(v)||(isNum(v.isofix)?v.isofix+"× ISOFIX":"keine Angaben");
+    if(k==="reifen")return TIRE[tiresOf(v)]?TIRE[tiresOf(v)].label:"keine Angaben";
+    if(k==="akku"){if(!isEv(v))return "kein Elektroauto";var a=[];a.push(isNum(v.batterySoh)?"Akku "+v.batterySoh+" %":"ohne Akkuzertifikat");var rg=rangeOf(v);if(isNum(rg))a.push(rg+" km WLTP");return a.join(", ")}
+    if(k==="verk")return v.seller==="garage"?"Garage":"privat";
+    if(k==="gf")return v.gear==="manuell"?"Handschaltung":v.gear==="automat"?"Automat":"Getriebe unklar";
+    return ""}
+  function scoresWith(params){
+    var keep=state.params;state.params=params;
+    try{var ok=state.vehicles.filter(function(v){return !reasons(v,params).length});
+      var ctx={minTco:minTcoOf(state.vehicles,params)};
+      return ok.map(function(v){return {v:v,s:score(v,ctx)}}).sort(function(a,b){var d=pts(b.s)-pts(a.s);return Math.abs(d)>0.001?d:(driveMinOf(a.v)||999)-(driveMinOf(b.v)||999)})}
+    finally{state.params=keep}}
+  function savedModelParams(){var p=clone(state.params),sv=state.saved||DEFAULTS;
+    p.weights=sv.weights||null;p.tco=sv.tco||null;p.rules=sv.rules||null;p.gearFuel=sv.gearFuel||"neutral";return p}
+  var mUI={};
+  function numInput(id,val,step,onSet){var i=document.createElement("input");i.type="number";i.inputMode="decimal";i.id=id;i.min="0";i.step=step||"1";i.value=val;
+    i.addEventListener("change",function(){var n=Number(i.value);if(!isFinite(n)||n<0)return;onSet(n)});return i}
+  function setRule(k,n){var o=normR(state.params.rules);o[k]=n;state.params.rules=normR(o);renderAll()}
+  function buildModel(){
+    var box=$("mCrit");
+    CRIT.forEach(function(c){
+      var row=el("div","crit");row.id="crit-"+c.k;
+      var h=el("div","ch");var nm=el("b");var d=el("span","dot");d.style.background="var(--"+SEGC[c.k]+")";nm.appendChild(d);nm.appendChild(document.createTextNode(c.name));
+      var sh=el("span","share");h.appendChild(nm);h.appendChild(sh);row.appendChild(h);
+      var sl=document.createElement("input");sl.type="range";sl.min="0";sl.max="30";sl.step="1";sl.id="w-"+c.k;sl.setAttribute("aria-label","Gewicht "+c.name);
+      sl.addEventListener("input",function(){var o=normW(state.params.weights);o[c.k]=Number(sl.value);state.params.weights=o;renderAll()});
+      row.appendChild(sl);
+      if(c.gear){var lab=el("label","kv");lab.style.padding="0";lab.htmlFor="pGF";lab.appendChild(el("span","k","Manuelles Getriebe"));
+        var ss=el("span","sel");ss.innerHTML='<select id="pGF"><option value="neutral">Nicht bewerten</option><option value="bevorzugen">Bevorzugen</option></select>';lab.appendChild(ss);row.appendChild(lab)}
+      var ru=el("div","rule");row.appendChild(ru);
+      var inputs={};
+      if(c.params){var g=el("div","wgrid");c.params.forEach(function(it){var l=el("label",null,it[1]);var i=numInput("r-"+it[0],R_DEF[it[0]],it[0]==="kmZero"?"5000":it[0]==="platzMin"||it[0]==="platzMax"?"50":"1",function(n){setRule(it[0],n)});inputs[it[0]]=i;l.appendChild(i);g.appendChild(l)});row.appendChild(g)}
+      var ex=el("div","ex");row.appendChild(ex);
+      box.appendChild(row);mUI[c.k]={row:row,share:sh,slider:sl,rule:ru,ex:ex,inputs:inputs};
+    });
+    var eg=$("mExtra");R_LABELS.forEach(function(it){var l=el("label",null,it[1]);var i=numInput("r-"+it[0],R_DEF[it[0]],"1",function(n){setRule(it[0],n)});mUI["x-"+it[0]]=i;l.appendChild(i);eg.appendChild(l)});
+    $("mCar").addEventListener("change",function(e){state.mCar=e.target.value;renderModel()});
+  }
+  buildModel();
+  function renderModel(){
+    var W=weights(),R=rules(),T=tcoAss(),raw=normW(state.params.weights);
+    // Anteile als Balken
+    var sb=$("mShareBar");sb.textContent="";var bar=el("div","bar");bar.setAttribute("aria-hidden","true");
+    CRIT.forEach(function(c){if(W[c.k]>0){var i=document.createElement("i");i.style.width=W[c.k]+"%";i.style.background="var(--"+SEGC[c.k]+")";bar.appendChild(i)}});sb.appendChild(bar);
+    // Rangliste jetzt und mit gespeichertem Modell
+    var now=scoresWith(state.params),before=scoresWith(savedModelParams()),rankB={},ptsB={};
+    before.forEach(function(x,i){rankB[x.v.id]=i+1;ptsB[x.v.id]=pts(x.s)});
+    var same=JSON.stringify([normW((state.saved||DEFAULTS).weights),normT((state.saved||DEFAULTS).tco),normR((state.saved||DEFAULTS).rules),(state.saved||DEFAULTS).gearFuel==="bevorzugen"])===JSON.stringify([raw,normT(state.params.tco),R,!neutralGF()]);
+    // Beispielauto
+    var sel=$("mCar"),ids=now.map(function(x){return x.v.id});
+    if(!state.mCar||ids.indexOf(state.mCar)<0)state.mCar=ids[0]||null;
+    var sig=ids.join(",");if(sel.getAttribute("data-sig")!==sig){sel.textContent="";now.forEach(function(x){var o=document.createElement("option");o.value=x.v.id;o.textContent=shortName0(x.v)+" · "+chfShort(x.v.price);sel.appendChild(o)});sel.setAttribute("data-sig",sig)}
+    if(state.mCar)sel.value=state.mCar;sel.disabled=!ids.length;
+    var cur=null;now.forEach(function(x,i){if(x.v.id===state.mCar)cur={v:x.v,s:x.s,rank:i+1}});
+    var cs=$("mCarSum");cs.textContent="";
+    if(cur){var line=el("b",null,"Score "+scoreText(cur.s)+" · Rang "+cur.rank+" von "+now.length);cs.appendChild(line);
+      if(!same&&rankB[cur.v.id]){var dp=pts(cur.s)-ptsB[cur.v.id];cs.appendChild(el("span","sub","Mit dem gespeicherten Modell: "+Math.round(ptsB[cur.v.id])+" Punkte, Rang "+rankB[cur.v.id]+" ("+(dp>=0?"+":"−")+Math.abs(Math.round(dp))+" Punkte)"))}
+      var gone=CRIT.filter(function(c){return W[c.k]>0&&!(cur.s.W[c.k]>0)}).map(function(c){return c.k==="akku"&&!isEv(cur.v)?"Akku/Reichweite (kein Elektroauto)":c.name});
+      if(gone.length)cs.appendChild(el("span","sub","Für dieses Auto nicht gewertet: "+gone.join(", ")+". Die übrigen Kriterien zählen darum etwas mehr (Punkte unten)."));
+      if(cur.s.bonus>0)cs.appendChild(el("span","sub","Darin enthalten: +"+cur.s.bonus+" Bonus Anhängerkupplung"))}
+    else cs.appendChild(el("span","sub","Kein Auto passt zu den aktuellen Filtern."));
+    // Kriterien
+    CRIT.forEach(function(c){var u=mUI[c.k],off=!(W[c.k]>0);
+      u.row.classList.toggle("off",off);
+      u.share.textContent="";u.share.appendChild(document.createTextNode(off?"0 %":(W[c.k]<1?"<1 %":pc(W[c.k]))));u.share.appendChild(el("small",null," · Gewicht "+raw[c.k]));
+      if(document.activeElement!==u.slider)u.slider.value=raw[c.k];
+      u.slider.disabled=c.k==="gf"&&neutralGF();
+      u.rule.textContent=c.rule(R,T)+(c.k==="akku"?"":"");
+      Object.keys(u.inputs).forEach(function(k){if(document.activeElement!==u.inputs[k])u.inputs[k].value=R[k]});
+      var t="";
+      if(cur){var s=cur.s,why=whyOf(c.k,cur.v,s);
+        if(off&&c.k==="gf")t="Nicht gewertet.";
+        else if(!(s.W[c.k]>0))t=why+" → fällt weg, die anderen Kriterien zählen mehr.";
+        else if(s.f[c.k]==null)t=why+" → offen (0 bis "+r1(s.W[c.k])+" Punkte, darum Spanne)";
+        else t=why+" → "+pc(100*s.f[c.k])+" erfüllt × "+r1(s.W[c.k])+" = "+r1(s.p[c.k])+" Punkte";
+      }
+      u.ex.textContent=t;u.ex.hidden=!t});
+    Object.keys(R).forEach(function(k){var i=mUI["x-"+k];if(i&&document.activeElement!==i)i.value=R[k]});
+    // Rangliste
+    var rl=$("mRank");rl.textContent="";
+    now.slice(0,8).forEach(function(x,i){var r=el("div","rk");r.appendChild(el("span","n",String(i+1)+"."));
+      r.appendChild(el("span","t",shortName0(x.v)+" · "+chfShort(x.v.price)));
+      var b=rankB[x.v.id],d=el("span","d",scoreText(x.s));
+      if(!same&&b){var mv=b-(i+1);var m=el("span",mv>0?"up":mv<0?"down":null,mv>0?" ▲"+mv:mv<0?" ▼"+(-mv):" =");d.appendChild(m)}
+      r.appendChild(d);rl.appendChild(r)});
+    if(!now.length)rl.appendChild(el("div","kvtext sub","Kein Auto passt zu den aktuellen Filtern."));
+    $("mRankFoot").textContent=same?"Entspricht dem gespeicherten Modell. Verschiebe einen Regler, um zu sehen, wie sich die Reihenfolge ändert.":"▲ ▼ = Plätze gewonnen oder verloren gegenüber dem gespeicherten Modell.";
+  }
+
+  /* ---------- Hilfen ---------- */
+  var STUFE2={vh:"Sehr guter Treffer",h:"Guter Treffer",lo:"Unter 70",na:"Preis noch unbewertet",inc:"Angaben fehlen"};
+  function sortKey(x){var mk=(state.marks[x.v.id]||{}).state;
+    return (mk==="merken"?1000:0)+(x.s.stufe==="vh"||x.s.stufe==="h"?100:0)+(mk==="angeschaut"?-5:0)+(isNear(x.v)?5:0)+x.s.max+(x.s.total!=null?0.05:0)}
+  /* Punkte wie angezeigt: fester Score, sonst Mitte der Spanne */
+  function pts(s){return s.total!=null?s.total:((s.base||0)+(s.max||0))/2}
+  function seenTs(v){var t=Date.parse(v.firstSeen||"");if(isNaN(t)&&v.priceHistory&&v.priceHistory[0])t=Date.parse(v.priceHistory[0].at);return isNaN(t)?0:t}
+  function seenDay(v){var t=seenTs(v);if(!t)return "";try{return new Date(t).toLocaleDateString("sv-SE",{timeZone:"Europe/Zurich"})}catch(e){return new Date(t).toISOString().slice(0,10)}}
+  function shortName0(v){
+    var base=MODEL_FULL[v.model]||v.title||"Fahrzeug"; // 02.11.2026: mit Markenname (z.B. VW Touran)
+    return base+(v.seats?" · "+v.seats+" Plätze":"");
+  }
+  function starTxtSafe(n){return starTxt(n)}
+  function scoreText(s){return s.total!=null?String(Math.round(s.total)):(Math.round(s.base)+"–"+Math.round(s.max))}
+  function yearOf(ez){var m=/^(\d{4})/.exec(String(ez||""));return m?m[1]:"Jahr ?"}
+  function ncapStars(t){var m=/(\d)\s*Stern/i.exec(String(t||""));return m?Number(m[1]):null}
+  function kv(k,v,vc){var r=el("div","kv");r.appendChild(el("span","k",k));r.appendChild(el("span","v"+(vc?" "+vc:""),v));return r}
+  function chev(){var s=document.createElementNS("http://www.w3.org/2000/svg","svg");s.setAttribute("viewBox","0 0 8 13");s.setAttribute("class","chev");s.setAttribute("aria-hidden","true");
+    var p=document.createElementNS("http://www.w3.org/2000/svg","path");p.setAttribute("d","M1.5 1.5l5 5-5 5");s.appendChild(p);return s}
+  /* Hinweise nach Wichtigkeit: [langer Text, Art, Kurztext für die Liste] */
+  function flagsOf(v,s){
+    var out=[],mk=(state.marks[v.id]||{}).state;
+    var sp=suspectPct(v);if(sp)out.push(["Auffällig günstig ("+Math.round(sp)+" % unter fairem Preis): Mängel, Unfall oder unseriöses Inserat abklären","warn","Auffällig günstig"]);
+    var dsn=dealStars(v);if(dsn){var fq=fairPrice(v);out.push([starTxt(dsn)+" "+(dsn===2?"Top-Schnäppchen":"Schnäppchen")+": "+Math.round(fq.pct)+" % unter fairem Preis ("+chfShort(fq.fair)+")"+(fq.groupN>=DEAL_RANK_GROUP&&fq.rank?", Rang "+fq.rank+" von "+fq.rankOf:""),"deal",starTxt(dsn)+" "+Math.round(fq.pct)+" % unter Markt"])}
+    if(v.priceHistory&&v.priceHistory.length>1){var ph=v.priceHistory,d=ph[ph.length-1].price-ph[ph.length-2].price;if(d<0)out.push(["Preis gesenkt um "+chf(Math.abs(d)),"deal","Preis gesenkt"]);else if(d>0)out.push(["Preis erhöht um "+chf(d),"warn","Preis erhöht"])}
+    var dcat=driveCat(v);
+    if(dcat==="diesel")out.push([(isMild(v)?"Diesel-Mildhybrid: zählt als Diesel. ":"Diesel: ")+"Partikelfilter und AdBlue vertragen Kurzstrecken schlecht","warn","Diesel"]);
+    if(dcat==="elektro"){
+      if(isNum(v.batteryRentMonth))out.push(["Akku gemietet: "+chf(v.batteryRentMonth)+" pro Monat zusätzlich (in den Gesamtkosten enthalten)","warn","Akku gemietet"]);
+      if(!isNum(v.batterySoh))out.push(["Akkuzustand (SOH) unbekannt: Batteriezertifikat verlangen","warn","Akku ?"]);
+      else if(v.batterySoh<80)out.push(["Akku nur noch "+Math.round(v.batterySoh)+" % (SOH)","warn","Akku "+Math.round(v.batterySoh)+" %"]);
+      var wl=battWarrantyLeft(v);if(wl&&(wl.years<=0||wl.km<=0))out.push(["Akku-Garantie abgelaufen (Alter oder km)","warn","Akku-Garantie vorbei"]);
+      var rg=rangeOf(v);if(isNum(rg)&&rg<250)out.push(["Reichweite nur ca. "+rg+" km (WLTP): lange Fahrten mit vielen Ladestopps","warn","Reichweite "+rg+" km"]);
+      if(/chademo/i.test(plugOf(v)||""))out.push(["CHAdeMO-Stecker: Schnellladenetz wird ausgedünnt","warn","CHAdeMO"]);
+    }
+    if(dcat==="plugin")out.push(["Plug-in-Hybrid: spart nur, wenn du regelmässig laden kannst","info","Plug-in"]);
+    if((MODEL_INFO[v.model]||{}).tight)out.push(["Kompakt-SUV: Platz für Kinderwagen, Velo und Ferien eher knapp","warn","Platz knapp"]);
+    if(v.slidingDoors===false)out.push(["Keine Schiebetüren","warn","Keine Schiebetüren"]);
+    var st=ncapStars(v.ncap);if(st!=null&&st<=3)out.push(["Euro NCAP nur "+st+" Sterne","warn","NCAP "+st+"★"]);
+    if(v.usage==="gewerblich"||v.usage==="flotte"||v.usage==="miete"||v.usage==="taxi"){var u={gewerblich:"Gewerblich genutzt",flotte:"Flottenfahrzeug",miete:"Ehemaliger Mietwagen",taxi:"Ehemaliges Taxi"}[v.usage];out.push([u,"warn",u])}
+    if(serviceBookOf(v)==="fehlt")out.push(["Kein Serviceheft","warn","Kein Serviceheft"]);
+    if(tiresOf(v)==="4fach")out.push(["Nur ein Radsatz","warn","Nur 1 Radsatz"]);
+    if(v.gear==="unklar")out.push(["Getriebe unklar","warn","Getriebe unklar"]);
+    if(v.origin==="Import")out.push(["Import: Vorgeschichte und Rost prüfen","warn","Import"]);
+    if(v.rustNote)out.push(["Rost: "+v.rustNote,"warn","Rost"]);
+    if(/ohne\s*mfk|export/i.test(String(v.mfk||"")+" "+String(v.title||"")))out.push(["Export oder ohne MFK: Zustand unklar","warn","Ohne MFK"]);
+    if(isNum(v.powerKw)&&v.powerKw<70)out.push(["Schwach motorisiert ("+v.powerKw+" kW) für volle Ferienfahrt","warn","Schwach motorisiert"]);
+    if(v.nonSmoker===false)out.push(["Raucherfahrzeug","warn","Raucher"]);
+    if(s.p.preis==null)out.push([(v.compN>0&&v.compN<3)?"Nur "+v.compN+" Vergleichsangebot"+(v.compN>1?"e":"")+", Preis noch unbewertet (mind. 3 nötig)":"Kein Preisvergleich, Preis noch unbewertet","info","Preis unbewertet"]);
+    if(!s.known)out.push(["Angaben unvollständig","warn","Angaben fehlen"]);
+    (v.flags||[]).forEach(function(t){if(/getriebe/i.test(t)&&v.gear==="unklar")return;var w=/unklar|unbest|widersp|grenz|nicht/i.test(t);out.push([t,w?"warn":"info",t])});
+    if(isNum(v.marketN)&&v.marketN<=2)out.push(["Selten: "+(v.marketN<=1?"einziges":"nur "+v.marketN)+" solches Angebot gefunden","info","Selten"]);
+    var lsT=Date.parse(v.lastSeen||"");if((!v.status||v.status==="aktiv")&&!isNaN(lsT)){var lsD=Math.floor((Date.now()-lsT)/864e5);if(lsD>=14)out.push(["Seit "+lsD+" Tagen nicht mehr bestätigt (Inserat evtl. weg oder Plattform nicht lesbar)","warn","Seit "+lsD+" T. unbestätigt"])}
+    if(isNear(v))out.push(["In der Nähe: "+driveLabel(driveMinOf(v)),"info","In der Nähe"]);
+    if(tradeInOf(v))out.push([tradeInOf(v)==="konkret"?"Eintausch zugesagt":"Eintausch allgemein möglich","info","Eintausch"]);
+    if(tiresOf(v)==="8fach")out.push(["8-fach bereift","info","8-fach bereift"]);
+    if(v.nonSmoker===true)out.push(["Nichtraucher","info","Nichtraucher"]);
+    if(mk==="angeschaut")out.push(["Von dir angeschaut","info","Angeschaut"]);
+    return out;
+  }
+
+  /* ---------- Render: Autos ---------- */
+  function renderCars(){
+    var p=state.params,ok=[],rest=[];
+    var ctx={minTco:minTcoOf(state.vehicles,p)};state.ctx=ctx;
+    state.vehicles.forEach(function(v){if(v.status==="entfernt")return;var s=score(v,ctx);var w=reasons(v,p);(w.length?rest:ok).push({v:v,s:s,why:w})});
+    function byScore(a,b){var d=pts(b.s)-pts(a.s);if(Math.abs(d)>0.001)return d;return (driveMinOf(a.v)||999)-(driveMinOf(b.v)||999)}
+    // Neuste (22.11.2026): Autos aus der jüngsten Suche zuerst, darin die mit den meisten Punkten; reicht ein Lauf nicht für fünf, folgt der vorherige
+    if(state.sortMode==="neuste")ok.sort(function(a,b){var x=seenDay(a.v),y=seenDay(b.v);return x<y?1:x>y?-1:byScore(a,b)});
+    else ok.sort(byScore);
+    $("topHdr").textContent=state.sortMode==="neuste"?"Neuste fünf (beste zuerst)":"Beste fünf";
+    Array.prototype.forEach.call(document.querySelectorAll("#sortSeg button"),function(b){b.setAttribute("aria-pressed",b.getAttribute("data-s")===state.sortMode?"true":"false")});
+    var top=ok.slice(0,5), overflow=ok.slice(5);
+    var hits=ok.filter(function(x){return x.s.stufe==="vh"||x.s.stufe==="h"}).length;
+    $("saveInfo").textContent=ok.length+" passend, "+hits+" ab 70";
+    renderVerdict(ok,hits);
+    var box=$("topCards");box.textContent="";
+    if(!top.length){
+      var e=el("div","empty");
+      if(!state.loaded)e.appendChild(el("b",null,"Lade Fahrzeuge …"));
+      else if(state.vehicles.length){e.appendChild(el("b",null,state.favOnly?"Noch nichts gemerkt":state.dealOnly?"Gerade kein Schnäppchen":"Kein Auto passt"));e.appendChild(el("span",null,state.favOnly?"Öffne ein Auto und tippe «Merken».":state.dealOnly?"Wechsle auf «Alle».":"Lockere Preis, Kilometer oder Modelle unter «Filter»."))}
+      else{e.appendChild(el("b",null,"Noch keine Fahrzeuge"));e.appendChild(el("span",null,"Starte unter «Suche» einen Suchlauf."))}
+      box.appendChild(e);
+    }
+    top.forEach(function(x){box.appendChild(carRow(x))});
+    var list=$("restList");list.textContent="";
+    var restAll=overflow.map(function(x){return {v:x.v,s:x.s,why:[state.sortMode==="neuste"?"passt, aber nicht unter den neusten fünf":"passt, aber nicht unter den besten fünf"]}}).concat(rest);
+    $("restSum").textContent="Weitere Fahrzeuge ("+restAll.length+")";
+    $("restBox").hidden=!restAll.length;
+    restAll.forEach(function(x){
+      var v=x.v,row=el("div","rest");
+      var name=el("span");var label=shortName0(v)+(v.location?" · "+v.location:"");
+      if(v.url){var a=el("a",null,label);a.href=v.url;a.target="_blank";a.rel="noopener";name.appendChild(a)}else name.textContent=label;
+      var rmk=(state.marks[v.id]||{}).state;if(rmk==="merken"){var rh=el("span","heart"," ♥");rh.setAttribute("aria-label","gemerkt");name.appendChild(rh)}
+      row.appendChild(name);row.appendChild(el("span","p",chf(v.price)));
+      row.appendChild(el("span","r",num(v.km)+" km · "+yearOf(v.ez)+" · "+x.why.join(", ")));
+      if(rmk==="verworfen"){var u=el("button","linkbtn","Wiederherstellen");u.type="button";u.addEventListener("click",function(){setMark(v.id,null)});row.appendChild(u)}
+      else if(!v.status||v.status==="aktiv"){var ra=el("span","racts");
+        var fb=el("button","linkbtn",rmk==="merken"?"♥ Gemerkt":"♡ Merken");fb.type="button";fb.disabled=!db||!state.canWrite;fb.setAttribute("aria-pressed",rmk==="merken"?"true":"false");
+        fb.addEventListener("click",function(){setMark(v.id,rmk==="merken"?null:"merken")});
+        var db2=el("button","linkbtn","Details");db2.type="button";db2.addEventListener("click",function(){openSheet(v.id)});
+        ra.appendChild(fb);ra.appendChild(db2);row.appendChild(ra)}
+      list.appendChild(row);
+    });
+    renderSheet();
+  }
+  function renderVerdict(ok,hits){
+    var vd=$("verdict");vd.textContent="";vd.className="hero";
+    function put(b,s){vd.appendChild(el("b",null,b));if(s)vd.appendChild(el("span","sub",s))}
+    if(!state.loaded)return put("Lade Ergebnisse …");
+    if(!state.vehicles.length)return put("Noch keine Fahrzeuge","Starte unter «Suche» einen Suchlauf.");
+    if(!ok.length)return put("Keine passenden Autos",state.favOnly?"Deine Merkliste ist leer.":"Mit diesen Filtern bleibt nichts übrig.");
+    if(hits){vd.className="hero ok";put(hits===1?"1 guter Treffer":hits+" gute Treffer","Score ab 70 · "+ok.length+" Autos passen insgesamt")}
+    else put("Noch kein Treffer ab 70",ok.length+" Autos passen, hier die nächsten dran.");
+  }
+  function carRow(x){
+    var v=x.v,s=x.s,mk=(state.marks[v.id]||{}).state;
+    var b=el("button","car"+(mk==="angeschaut"?" seen":""));b.type="button";b.id="car-"+v.id;
+    var ring=el("span","ring "+s.stufe,scoreText(s));ring.setAttribute("aria-label","Score "+scoreText(s)+", "+STUFE2[s.stufe]);b.appendChild(ring);
+    var mid=el("span","mid");
+    var t=el("span","ctitle");var ds=dealStars(v);if(ds)t.appendChild(el("span","star",starTxt(ds)+" "));
+    t.appendChild(document.createTextNode(shortName0(v)));if(mk==="merken"){var hh=el("span","heart"," ♥");hh.setAttribute("aria-label","gemerkt");t.appendChild(hh)}
+    mid.appendChild(t);
+    mid.appendChild(el("span","cline",num(v.km)+" km · "+yearOf(v.ez)));
+    mid.appendChild(el("span","cline",(v.location||"Ort ?")+(isNum(driveMinOf(v))?" · "+driveLabel(driveMinOf(v),true):"")));
+    var fl=flagsOf(v,s).filter(function(f){return f[1]!=="info"}).slice(0,2);
+    if(fl.length){var fw=el("span","cflags");fl.forEach(function(f){fw.appendChild(el("span","tag "+f[1],f[2]))});mid.appendChild(fw)}
+    b.appendChild(mid);
+    var r=el("span","right");r.appendChild(el("span","price",isNum(v.price)?chfShort(v.price):"Preis ?"));r.appendChild(chev());b.appendChild(r);
+    b.addEventListener("click",function(){openSheet(v.id)});
+    return b;
+  }
+
+  /* ---------- Detail-Sheet ---------- */
+  var openId=null,lastFocus=null;
+  function openSheet(id){lastFocus=document.activeElement;openId=id;renderSheet();$("sheet").hidden=false;document.body.classList.add("noscroll");$("sheetBody").scrollTop=0;$("sheetClose").focus()}
+  function closeSheet(){openId=null;$("sheet").hidden=true;document.body.classList.remove("noscroll");if(lastFocus&&lastFocus.focus&&document.body.contains(lastFocus))lastFocus.focus()}
+  $("sheetClose").addEventListener("click",closeSheet);
+  $("sheetScrim").addEventListener("click",closeSheet);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape"&&openId)closeSheet()});
+  function grp(title,rows,foot){var g=el("div","grp");if(title)g.appendChild(el("h3","ghdr",title));var l=el("div","list");rows.forEach(function(r){if(r)l.appendChild(r)});g.appendChild(l);if(foot)g.appendChild(el("p","gfoot",foot));return g}
+  function renderSheet(){
+    if(!openId)return;
+    var v=null;state.vehicles.forEach(function(x){if(x.id===openId)v=x});
+    if(!v){closeSheet();return}
+    var s=score(v,state.ctx),mk=(state.marks[v.id]||{}).state,box=$("sheetBody");
+    var keep=box.scrollTop;box.textContent="";
+    $("sheetTitle").textContent=shortName0(v);
+    // Kopf
+    var hero=el("div","shero");
+    hero.appendChild(el("div","bigp",isNum(v.price)?chfShort(v.price):"Preis ?"));
+    var ring=el("div","ring big "+s.stufe,scoreText(s));ring.setAttribute("aria-label","Score "+scoreText(s));hero.appendChild(ring);
+    hero.appendChild(el("span","sub",(v.title||MODEL_FULL[v.model]||"Fahrzeug")));
+    hero.appendChild(el("span","lvl",STUFE2[s.stufe]));
+    box.appendChild(hero);
+    if(v.summary)box.appendChild(el("p","summary",v.summary));
+    // Aktionen
+    var acts=el("div","acts");
+    if(v.url){var a=el("a","btn","Inserat öffnen");a.href=v.url;a.target="_blank";a.rel="noopener";acts.appendChild(a)}
+    var tg=el("div","toggles");
+    [["merken","♥","Merken"],["angeschaut","✓","Angeschaut"],["verworfen","✕","Verwerfen"]].forEach(function(o){
+      var bt=el("button");bt.type="button";bt.appendChild(el("span",null,o[1]));bt.appendChild(document.createTextNode(o[2]));
+      bt.setAttribute("aria-pressed",mk===o[0]?"true":"false");bt.disabled=!db||!state.canWrite;
+      bt.addEventListener("click",function(){setMark(v.id,mk===o[0]?null:o[0]);if(o[0]==="verworfen"&&mk!=="verworfen")closeSheet()});tg.appendChild(bt)});
+    acts.appendChild(tg);box.appendChild(acts);
+    // Auf einen Blick
+    var st=ncapStars(v.ncap);
+    box.appendChild(grp("Auf einen Blick",[
+      kv("Kilometer",num(v.km)+" km"),
+      kv("Erstzulassung",ezLabel(v.ez)),
+      kv("Standort",(v.location||"?")+(isNum(driveMinOf(v))?", "+driveLabel(driveMinOf(v)).replace("≈ ",""):"")),
+      kv("Plätze",v.seats?String(v.seats):"?"),
+      kv("Schiebetüren",v.slidingDoors===true?"Ja":v.slidingDoors===false?"Nein":"?"),
+      kv("Länge",s.len?(s.len/1000).toFixed(2).replace(".",",")+" m":"?"),
+      kv("Kofferraum",(trunkOf(v)?"≈ "+num(trunkOf(v))+" l (5 Sitze"+(isNum(v.trunkL)&&v.trunkL>100?", Inserat)":", Modellwert)"):"?")+(v.trunk?" · "+v.trunk:"")),
+      kv("Antrieb, Getriebe",(v.fuel||"?")+", "+(v.gear||"?")),
+      isEv(v)?kv("Akku",(battKwhOf(v)?battKwhOf(v)+" kWh":"?")+(isNum(v.batterySoh)?" · Zustand "+Math.round(v.batterySoh)+" %":" · Zustand ?")+(isNum(v.batteryRentMonth)?" · gemietet":"")):null,
+      isEv(v)?kv("Reichweite WLTP",isNum(rangeOf(v))?rangeOf(v)+" km"+(isNum(v.rangeKm)?"":" (Modellwert)"):"?"):null,
+      isEv(v)?kv("Akku-Garantie",v.batteryWarranty||(function(){var wl=battWarrantyLeft(v),mi=infoOf(v);if(!wl)return "?";
+        return wl.years>0&&wl.km>0?"noch ≈ "+r1(wl.years).toString().replace(".",",")+" J. / "+num(wl.km)+" km (Modellwert "+mi.battYears+" J./"+num(mi.battKm)+" km)":"abgelaufen (Modellwert "+mi.battYears+" J./"+num(mi.battKm)+" km)"})()):null,
+      isEv(v)?kv("Schnellladen",(plugOf(v)||"?")+(isNum(v.dcKw)?", "+v.dcKw+" kW":"")+((v.equip||{}).waermepumpe===true?" · Wärmepumpe":(v.equip||{}).waermepumpe===false?" · ohne Wärmepumpe":"")):null,
+      kv("Euro NCAP",st!=null?st+" Sterne":(v.ncap&&v.ncap!=="keine Angabe"?v.ncap:"?")),
+      kv("MFK",v.mfk||"?"),
+      kv("Garantie",v.warranty&&v.warranty!=="keine Angabe"?v.warranty:"?"),
+      kv("Bereifung",TIRE[tiresOf(v)]?TIRE[tiresOf(v)].label:"?"),
+      kv("Vorbesitzer",isNum(v.owners)?String(v.owners):"?"),
+      kv("Serviceheft",v.serviceBook||"?"),
+      kv("Ausstattung",(equipText(v)||"keine Angaben")+(isNum(v.isofix)?" · Isofix "+v.isofix:"")+(isNum(v.powerKw)?" · "+v.powerKw+" kW":""))
+    ]));
+    // Hinweise
+    var fl=flagsOf(v,s);
+    if(fl.length)box.appendChild(grp("Hinweise",fl.map(function(f){var r=el("div","flagrow "+f[1]);r.appendChild(el("i"));r.appendChild(el("span",null,f[0]));return r})));
+    // Kosten und Preis
+    var rows=[],fp=fairPrice(v);
+    if(s.tco){var T=s.tco,A=tcoAss();
+      rows.push(kv("Kosten pro Jahr",chfShort(T.perYear)));
+      rows.push(kv("Gesamt über "+A.years+" Jahre",chfShort(T.total)));
+      rows.push(el("div","kvtext sub","Wertverlust "+num(T.depr)+" + "+(T.ev?"Strom ":"Treibstoff ")+num(T.fuel)+" ("+T.cons.toFixed(1)+(T.ev?" kWh/100 km zu CHF "+A.strom.toFixed(2)+"/kWh":" l/100 km")+(T.consEst?", Modellwert":"")+") + Service "+num(T.service)+" + Reserve "+num(T.reserve)+(T.reserveEst?" (Modellwert)":"")+(T.wear!==1?" · Verschleissfaktor "+T.wear.toFixed(2)+" nach Alter und km":"")+(T.tires?" + Radsatz "+num(T.tires)+(T.tiresEst?" (Bereifung unbekannt, halber Wert)":""):"")+(T.rent?" + Akkumiete "+num(T.rent):"")));
+      var mn=v.maintNote||infoOf(v).note;if(mn)rows.push(kv("Wartung",mn));}
+    if(fp){rows.push(kv("Fairer Preis",chfShort(fp.fair)));
+      if(isNum(v.price))rows.push(kv("Dieses Auto",fp.fair>v.price?Math.round(100*(fp.fair-v.price)/fp.fair)+" % darunter":Math.round(100*(v.price-fp.fair)/fp.fair)+" % darüber",fp.fair>v.price?"st-ok":""));
+      rows.push(el("div","kvtext sub","Aus "+fp.n+" Vergleichsangeboten, umgerechnet auf diesen km-Stand und Jahrgang. Der Markt rechnet ≈ "+chfShort(Math.abs(fp.perTenK))+" pro 10'000 km und ≈ "+chfShort(Math.abs(fp.perYear))+" pro Jahr."+(fp.rank?" Rang "+fp.rank+" von "+fp.rankOf+" in der Gruppe.":"")));
+    }else rows.push(kv("Fairer Preis","noch zu wenig Vergleiche"));
+    if(isNum(v.marketN))rows.push(kv("Ähnliche Inserate",String(v.marketN)));
+    if(v.priceHistory&&v.priceHistory.length>1)rows.push(el("div","kvtext sub","Preisverlauf: "+v.priceHistory.map(function(q){return chfShort(q.price)+" ("+String(q.at).slice(0,10)+")"}).join(" → ")));
+    box.appendChild(grp("Kosten und Preis",rows,"Schätzung aus Inseraten und Allgemeinwissen."));
+    // Bewertung
+    var bar=el("div","bar");bar.setAttribute("aria-hidden","true");
+    var keys=Object.keys(s.W).filter(function(k){return s.W[k]>0});
+    keys.forEach(function(k){var it=document.createElement("i");if(s.p[k]==null){it.className="unk";it.style.width=s.W[k]+"%"}else{it.style.width=s.p[k]+"%";it.style.background="var(--"+SEGC[k]+")"}bar.appendChild(it)});
+    var brows=[bar];
+    keys.forEach(function(k){var r=el("div","kv");var l=el("span","k");var d=el("span","dot");d.style.background="var(--"+SEGC[k]+")";l.appendChild(d);l.appendChild(document.createTextNode((PART_LABEL[k]==="km"?"Kilometer":PART_LABEL[k])+(k==="preis"&&s.priceNeutral?" (neutral, zu wenig Vergleiche)":"")));r.appendChild(l);
+      r.appendChild(el("span","v",(s.p[k]==null?"?":String(Math.round(s.p[k])))+" / "+Math.round(s.W[k])));brows.push(r);
+      var wy=whyOf(k,v,s);if(wy)brows.push(el("div","kvtext sub nosep why",wy+(s.f[k]!=null?" → "+pc(100*s.f[k])+" erfüllt":"")))});
+    if(s.bonus>0){var rb=el("div","kv");rb.appendChild(el("span","k","Bonus Anhängerkupplung"));rb.appendChild(el("span","v","+"+s.bonus));brows.push(rb)}
+    var miss=Object.keys(SOFT).filter(function(k){return !(s.W[k]>0)&&(k!=="akku"||isEv(v))}).map(function(k){return PART_LABEL[k]});
+    box.appendChild(grp("Bewertung · "+scoreText(s)+" von 100",brows,(miss.length?"Ohne Angaben, darum nicht gewertet: "+miss.join(", ")+". ":"")+"Regeln und Gewichte: Filter › Bewertungsmodell."));
+    // Fusszeile
+    var foot=el("div","foot");
+    foot.appendChild(el("span",null,"Bei der Besichtigung prüfen: Radläufe, Schweller, Schiebetür-Schienen und Unterboden auf Rost, Dichtungen auf Wassereintritt, Alter der 12-V-Batterie."+
+      (isEv(v)?" Elektro: aktuelles Batteriezertifikat (SOH) verlangen, Ladekabel (Typ 2 und Haushaltsstecker) dabei, Schnellladen kurz testen, Bremsscheiben auf Rost.":isFullHybrid(v)||driveCat(v)==="plugin"?" Hybrid: Nachweis des Hybrid-Checks bzw. Service am Hybridsystem verlangen.":"")));
+    var meta=[];if(v.sellerName)meta.push("Verkäufer: "+v.sellerName);if(v.lastService)meta.push("Letzter Service: "+v.lastService);meta.push("Zuletzt geprüft: "+fmtDate(v.lastSeen));
+    foot.appendChild(el("span",null,meta.join(" · ")));
+    box.appendChild(foot);
+    box.scrollTop=keep;
+  }
+
+  var undoTimer=null;
+  function setMark(id,st,noUndo){
+    if(!db)return;
+    var ref=db.doc("marks/"+id);
+    var prev=state.marks[id];
+    if(st){state.marks[id]={state:st,at:new Date().toISOString()}}else{delete state.marks[id]}
+    renderCars();
+    if(st==="verworfen"&&!noUndo){
+      var m=$("autoMsg");m.textContent="";m.className="msg";m.hidden=false;m.appendChild(el("span",null,"Verworfen"));
+      var u=el("button",null,"Rückgängig");u.type="button";
+      u.addEventListener("click",function(e){e.stopPropagation();clearTimeout(undoTimer);m.hidden=true;setMark(id,prev?prev.state:null,true)});
+      m.appendChild(u);clearTimeout(undoTimer);undoTimer=setTimeout(function(){m.hidden=true},8000);
+    }
+    (st?ref.set({state:st,at:new Date().toISOString()}):ref.delete()).catch(function(){
+      if(prev)state.marks[id]=prev;else delete state.marks[id];renderCars();
+      show("autoMsg","Markierung konnte nicht gespeichert werden.","bad")});
+  }
+
+  /* ---------- Render: Suche ---------- */
+  /* Nächster Lauf (22.11.2026): gespeichertes nextRunAt veraltet, wenn das Dashboard länger nicht offen war; dann nächsten Sonntag 06:56 Zürich rechnen */
+  function nextRunOf(a){var t=Date.parse(a&&a.nextRunAt||"");if(!isNaN(t)&&t>Date.now())return new Date(t).toISOString();
+    var now=new Date();for(var i=0;i<8;i++){var d=new Date(now.getTime()+i*864e5);
+      var parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Zurich",year:"numeric",month:"2-digit",day:"2-digit",weekday:"short"}).formatToParts(d),o={};parts.forEach(function(x){o[x.type]=x.value});
+      if(o.weekday!=="Sun")continue;
+      var guess=Date.UTC(+o.year,+o.month-1,+o.day,5,56),off=new Date(guess).toLocaleString("en-US",{timeZone:"Europe/Zurich",hour:"2-digit",hour12:false});
+      var cand=guess+(6-(+off%24))*36e5;if(cand>Date.now())return new Date(cand).toISOString()}
+    return null}
+  function stClass(t){t=String(t||"");return /^lesbar$/i.test(t)||/^fertig$/i.test(t)||/erfolgreich/i.test(t)?"st-ok":/nicht|fehl/i.test(t)?"st-bad":"st-part"}
+  var localManualAt=null;
+  function runningInfo(){
+    var r=state.runs[0],now=Date.now(),a=state.automation||{};
+    if(r&&r.status==="läuft"&&now-new Date(r.at).getTime()<60*60e3)return {since:r.at};
+    if(a.lastRunStatus==="läuft"&&a.lastRunAt&&now-new Date(a.lastRunAt).getTime()<60*60e3)return {since:a.lastRunAt};
+    var man=[a.lastManualAt,localManualAt].filter(Boolean).sort().pop();
+    if(man){var t=new Date(man).getTime();var newer=r&&new Date(r.at).getTime()>=t-60e3;
+      if(now-t<RUN_LOCK_MIN*60e3&&!(newer&&r.status!=="läuft"))return {since:man,requested:true}}
+    return null;
+  }
+  function renderRuns(){
+    var r=state.runs[0],pl=$("platList");pl.textContent="";
+    if(!r){pl.appendChild(el("div","kvtext sub","Noch kein Lauf protokolliert."));$("runSummary").textContent=""}
+    else{
+      pl.appendChild(kv(fmtDate(r.at)+(r.kind?" · "+r.kind:""),r.status||"",stClass(r.status)));
+      PLATFORMS.forEach(function(p){var t=(r.platforms||{})[p[0]];if(t==null)return;pl.appendChild(kv(p[1],t,stClass(t)))});
+      var cn=r.counts||{},cl=[["neu","neu"],["aktualisiert","aktualisiert"],["preis","Preis geändert"],["entfernt","entfernt"],["nacherfasst","nacherfasst"]].filter(function(c){return isNum(cn[c[0]])}).map(function(c){return cn[c[0]]+" "+c[1]});
+      $("runSummary").textContent=(r.summary||"")+(cl.length?" ("+cl.join(", ")+(isNum(r.creditsEst)?", "+r.creditsEst+" Credits":"")+")":"");
+    }
+    var h=$("runHist");h.textContent="";
+    state.runs.slice(1).forEach(function(x){var d=el("div","kvtext");d.appendChild(el("span",null,fmtDate(x.at)+(x.kind?" · "+x.kind:"")));d.appendChild(el("span","sub",x.summary||x.status||""));h.appendChild(d)});
+    if(state.runs.length<2)h.appendChild(el("div","kvtext sub","Keine früheren Läufe."));
+    if(db){var last=state.vehicles.reduce(function(m,v){return v.lastSeen&&v.lastSeen>m?v.lastSeen:m},"");
+      $("lastUpdate").textContent=last?"Stand "+fmtDate(last):(state.loaded?"Noch keine Daten":"Lade Daten …")}
+  }
+  function renderAuto(){
+    var a=state.automation,tg=$("autoToggle"),has=!!(a&&a.triggerId),run=runningInfo();
+    if(!state.togglePending){tg.checked=has&&a.enabled!==false;tg.disabled=!has||!mcp||!state.canWrite}
+    var rn=$("runNow");
+    rn.disabled=!has||!mcp||!!run;
+    rn.textContent=run?"Suche läuft …":(isDirty()?(state.canWrite?"Filter speichern und suchen":"Mit gespeicherten Filtern suchen"):"Jetzt suchen");
+    $("refreshStatus").disabled=!has||!mcp;
+    var stx=$("runStatus"),sub=$("runSub");
+    if(run){stx.textContent="Suche läuft seit "+fmtTime(run.since);sub.textContent="Ergebnisse erscheinen nach etwa 10–20 Minuten. Du kannst die Seite schliessen."}
+    else if(!has){stx.textContent="Automatische Suche nicht eingerichtet";sub.textContent="Bitte Claude, die wöchentliche Suche neu einzurichten."}
+    else if(tg.checked){stx.textContent="Wöchentliche Suche aktiv";sub.textContent="Nächster Lauf "+fmtDate(nextRunOf(a))}
+    else{stx.textContent="Wöchentliche Suche pausiert";sub.textContent="Manuell suchen geht trotzdem."}
+    $("nextRun").textContent="Nächster Lauf: "+(!has?"nicht eingerichtet":tg.checked?fmtDate(nextRunOf(a)):"pausiert");
+    if(has&&!mcp&&state.mcpChecked&&!run)sub.textContent="Starten und Schalten geht nur in claude.ai oder der Claude-App.";
+    var rb=$("runBadge");rb.hidden=!run;if(run)rb.textContent="Suche läuft seit "+fmtTime(run.since);
+  }
+  function renderAll(){renderProfile();renderParams();renderCars();renderModel();renderRuns();renderAuto()}
+
+  /* ---------- Navigation ---------- */
+  var TABS=["autos","filter","suche"];
+  function showTab(t,noScroll){
+    if(TABS.indexOf(t)<0)t="autos";
+    TABS.forEach(function(k){$("view-"+k).hidden=k!==t;var b=$("tab-"+k);b.setAttribute("aria-selected",k===t?"true":"false");b.tabIndex=k===t?0:-1});
+    if(!noScroll)window.scrollTo(0,0);
+    try{localStorage.setItem("occasion-tab",t)}catch(e){}
+  }
+  TABS.forEach(function(k){$("tab-"+k).addEventListener("click",function(){showTab(k)})});
+  $("toFilter").addEventListener("click",function(){showTab("filter")});
+  Array.prototype.forEach.call(document.querySelectorAll("#seg button"),function(b){b.addEventListener("click",function(){
+    var v=b.getAttribute("data-v");state.favOnly=v==="merken";state.dealOnly=v==="deal";renderAll()})});
+  Array.prototype.forEach.call(document.querySelectorAll("#sortSeg button"),function(b){b.addEventListener("click",function(){
+    state.sortMode=b.getAttribute("data-s")==="neuste"?"neuste":"beste";try{localStorage.setItem("occasion-sort",state.sortMode)}catch(e){}renderCars()})});
+  $("autoMsg").addEventListener("click",function(e){if(e.target.tagName!=="BUTTON")$("autoMsg").hidden=true});
+  (function(){var t=null;try{t=localStorage.getItem("occasion-tab")}catch(e){}showTab(t||"autos",true)})();
+
+  /* ---------- Parameter-Bedienung ---------- */
+  function setParam(k,v){state.params[k]=v;renderAll()}
+  $("pPrice").addEventListener("input",function(e){setParam("maxPrice",Number(e.target.value))});
+  $("pKm").addEventListener("input",function(e){setParam("maxKm",Number(e.target.value))});
+  $("pAge").addEventListener("input",function(e){setParam("maxAgeYears",Number(e.target.value))});
+  $("priceMinus").addEventListener("click",function(){setParam("maxPrice",Math.max(6000,state.params.maxPrice-500))});
+  $("pricePlus").addEventListener("click",function(){setParam("maxPrice",Math.min(30000,state.params.maxPrice+500))});
+  $("pSeats").addEventListener("change",function(e){setParam("minSeats",Number(e.target.value))});
+  $("pGear").addEventListener("change",function(e){setParam("gear",e.target.value)});
+  $("pDrive").addEventListener("change",function(e){setParam("maxDrive",Number(e.target.value))});
+  $("pGF").addEventListener("change",function(e){setParam("gearFuel",e.target.value)});
+  $("resetWeights").addEventListener("click",function(){state.params.weights=clone(W_DEF);state.params.tco=clone(T_DEF);state.params.rules=clone(R_DEF);renderAll()});
+  Array.prototype.forEach.call(document.querySelectorAll("[data-all],[data-none]"),function(b){b.addEventListener("click",function(){
+    var id=b.getAttribute("data-all")||b.getAttribute("data-none"),on=b.hasAttribute("data-all");
+    Array.prototype.forEach.call($(id).querySelectorAll("input"),function(i){i.checked=on});readChips()})});
+  $("resetParams").addEventListener("click",function(){state.params=clone(state.saved||DEFAULTS);show("paramMsg","");renderAll()});
+  function saveParams(){
+    if(!db)return Promise.reject(new Error("no db"));
+    var data=normal(state.params);data.updatedAt=new Date().toISOString();
+    $("saveParams").disabled=true;
+    return db.doc("config/params").set(data).then(function(){state.saved=clone(data);show("paramMsg","Gespeichert. Die nächsten Suchläufe verwenden diese Werte.","ok");renderAll()})
+      .catch(function(e){show("paramMsg",e&&e.code==="invalid_argument"?"Du hast hier nur Lesezugriff.":"Speichern hat nicht geklappt. Bitte nochmals versuchen.","bad");renderAll();throw e});
+  }
+  $("saveParams").addEventListener("click",function(){saveParams().catch(function(){})});
+
+  /* ---------- Automatik über Connector ---------- */
+  function mcpError(e){
+    var c=e&&e.code;
+    if(c==="server_not_connected"||c==="server_not_found")return "Der Connector «"+SERVER+"» ist nicht verbunden. Füge ihn unter claude.ai › Einstellungen › Connectors hinzu.";
+    if(c==="needs_reauth")return "Verbinde «"+SERVER+"» neu unter claude.ai › Einstellungen › Connectors.";
+    if(c==="not_in_manifest"||c==="approval_required"||c==="consent_required")return "Diese Seite braucht deine Freigabe für «"+SERVER+"». Tippe nochmals und erlaube den Zugriff.";
+    if(c==="blocked_by_policy")return "Deine Organisation blockiert diese Aktion.";
+    if(c==="server_unavailable"||c==="upstream_error")return "Keine Antwort erhalten. Die Aktion ist eventuell trotzdem ausgeführt worden – tippe «Status prüfen».";
+    if(c==="tool_error")return "Der Dienst meldet einen Fehler: "+(e.message||"unbekannt");
+    if(c==="not_granted"||c==="capability_disabled"||c==="capability_removed")return "In dieser Ansicht nicht verfügbar.";
+    return "Das hat nicht geklappt ("+(c||"unbekannt")+").";
+  }
+  function findTrigger(obj,id,depth){
+    if(!obj||depth>6)return null;
+    if(Array.isArray(obj)){for(var i=0;i<obj.length;i++){var r=findTrigger(obj[i],id,depth+1);if(r)return r}return null}
+    if(typeof obj==="object"){if(obj.id===id)return obj;
+      for(var k in obj){if(Object.prototype.hasOwnProperty.call(obj,k)&&k!=="derived_state"){var r2=findTrigger(obj[k],id,depth+1);if(r2)return r2}}}
+    return null;
+  }
+  var RUNST={SUCCEEDED:"erfolgreich",FAILED:"fehlgeschlagen",RUNNING:"läuft"};
+  function refreshStatus(quiet){
+    var a=state.automation;if(!mcp||!a||!a.triggerId)return Promise.resolve();
+    $("refreshStatus").disabled=true;
+    return mcp.callTool(SERVER,"list_triggers",{limit:100},{cache:false}).then(function(res){
+      var p=res&&res.payload;if(typeof p==="string"){try{p=JSON.parse(p)}catch(e){}}
+      var t=findTrigger(p,a.triggerId,0);
+      if(!t){if(!quiet)show("autoMsg","Die wöchentliche Suche wurde nicht gefunden. Vielleicht wurde sie gelöscht.","warn");return}
+      var lr=t.last_run||null;
+      var patch={enabled:t.enabled!==false,nextRunAt:t.next_run_at||null,
+        lastRunAt:lr?(lr.finished_at||lr.fired_at||null):(a.lastRunAt||null),
+        lastRunStatus:lr&&lr.status?(RUNST[lr.status]||String(lr.status).toLowerCase()):(a.lastRunStatus||null)};
+      Object.assign(state.automation,patch);renderAuto();
+      if(!quiet)show("autoMsg","Status geprüft"+(patch.lastRunStatus?": letzter Lauf "+patch.lastRunStatus:"")+".","ok");
+      if(db&&state.canWrite)db.doc("config/automation").update(patch).catch(function(){});
+    }).catch(function(e){if(!quiet)show("autoMsg",mcpError(e),"bad")})
+      .then(function(){$("refreshStatus").disabled=!mcp});
+  }
+  $("refreshStatus").addEventListener("click",function(){refreshStatus(false)});
+  $("autoToggle").addEventListener("change",function(e){
+    var want=e.target.checked,a=state.automation;
+    state.togglePending=true;e.target.disabled=true;
+    show("autoMsg",want?"Schalte ein …":"Pausiere …");
+    mcp.callTool(SERVER,"update_trigger",{trigger_id:a.triggerId,enabled:want}).then(function(){
+      a.enabled=want;show("autoMsg",want?"Wöchentliche Suche ist eingeschaltet.":"Wöchentliche Suche ist pausiert.","ok");
+      return db?db.doc("config/automation").update({enabled:want}).catch(function(){}):null;
+    }).then(function(){return refreshStatus(true)})
+      .catch(function(err){e.target.checked=!want;show("autoMsg",mcpError(err),"bad")})
+      .then(function(){state.togglePending=false;renderAuto()});
+  });
+  $("runNow").addEventListener("click",function(){
+    var a=state.automation,btn=$("runNow");btn.disabled=true;
+    var pre=(isDirty()&&state.canWrite)?saveParams().catch(function(e){var x=new Error("save");x.save=true;throw x}):Promise.resolve();
+    pre.then(function(){
+      show("autoMsg","Starte Suche …");
+      return mcp.callTool(SERVER,"fire_trigger",{trigger_id:a.triggerId,text:"Lauf-Art: manuell (aus dem Dashboard gestartet, "+new Date().toISOString()+")."});
+    }).then(function(){
+      var at=new Date().toISOString();state.automation.lastManualAt=at;localManualAt=at;
+      show("autoMsg","Suche gestartet. Die Ergebnisse erscheinen hier nach etwa 10–20 Minuten. Du kannst die Seite schliessen.","ok");
+      if(db)db.doc("config/automation").update({lastManualAt:at}).catch(function(){});
+    }).catch(function(err){
+      if(err&&err.save)show("autoMsg","Filter konnten nicht gespeichert werden – Suche nicht gestartet. Tippe «Zurücksetzen» unten und suche mit den gespeicherten Filtern.","bad");
+      else show("autoMsg",mcpError(err),"bad")})
+      .then(function(){renderAuto()});
+  });
+
+  /* ---------- Start ---------- */
+  setInterval(function(){renderAuto()},60e3); // Lauf-Sperre und Zeiten aktuell halten (nur Anzeige, keine Schreibzugriffe)
+  renderAll();
+  if(!window.claude||!window.claude.use){state.loaded=true;$("lastUpdate").textContent="Daten sind nur in Claude verfügbar.";renderAll();return}
+  claude.use("user").then(function(u){if(u&&u.can&&u.can("data.write")===false)state.canWrite=false;renderAll()}).catch(function(){});
+  claude.use("mcp").then(function(m){mcp=m;state.mcpChecked=true;renderAuto();
+    if(m)claude.use("permissions").then(function(p){return p?p.state("mcp:"+SERVER):"unavailable"}).then(function(st){if(st==="granted")refreshStatus(true)}).catch(function(){});
+  }).catch(function(){state.mcpChecked=true;renderAuto()});
+  claude.use("db").then(function(d){
+    db=d;if(!d){state.loaded=true;$("lastUpdate").textContent="Gespeicherte Daten sind in dieser Ansicht nicht verfügbar.";renderAll();return}
+    d.doc("config/profile").onSnapshot(function(s){
+      applyProfile(s.exists?s.data():null);state.profileLoaded=true;
+      if(!state.paramsExist){state.saved=clone(DEFAULTS);state.params=clone(DEFAULTS)}
+      renderAll();
+    },function(){});
+    d.doc("config/params").onSnapshot(function(s){
+      var clean=state.saved?!isDirty():JSON.stringify(normal(state.params))===JSON.stringify(normal(DEFAULTS));
+      state.paramsExist=s.exists;state.saved=s.exists?Object.assign(clone(DEFAULTS),s.data()):(state.saved||clone(DEFAULTS));
+      if(clean)state.params=clone(state.saved);
+      renderAll();
+    },function(){});
+    d.doc("config/automation").onSnapshot(function(s){state.automation=s.exists?Object.assign({},s.data()):null;renderAuto()},function(){});
+    d.collection("vehicles").onSnapshot(function(q){state.loaded=true;state.vehicles=q.docs.map(function(x){var v=Object.assign({},x.data());v.id=x.id;return v});renderCars();renderModel();renderRuns()},function(){state.loaded=true;renderCars();renderModel()});
+    d.collection("marks").onSnapshot(function(q){var m={};q.docs.forEach(function(x){m[x.id]=x.data()});state.marks=m;renderCars();renderModel()},function(){});
+    d.collection("runs").orderBy("at","desc").limit(8).onSnapshot(function(q){state.runs=q.docs.map(function(x){return x.data()}).sort(function(a,b){return (Date.parse(b.at)||0)-(Date.parse(a.at)||0)});renderRuns();renderAuto()},function(){});
+  }).catch(function(){state.loaded=true;renderAll()});
+})();
+</script>
+
+</body></html>
