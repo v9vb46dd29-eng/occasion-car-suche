@@ -98,11 +98,12 @@ details.more[open]>summary::after{transform:rotate(45deg)}
 .pickcar{display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;align-items:center;background:none;border:0;padding:0;text-align:left;color:inherit;cursor:pointer;width:100%;font:inherit}
 .pickcar .pt{font:700 20px/1.2 var(--font-d);letter-spacing:-.01em}
 .pickcar .pp{font:700 22px/1.25 var(--font-d);font-variant-numeric:tabular-nums;margin-top:2px}
+.pickcar>span>span{display:block}
 .pickcar .pl{font-size:15px;color:var(--label2);margin-top:1px}
-.why{list-style:none;margin:0;padding:10px 0 0;border-top:.5px solid var(--sep);display:grid;gap:6px;font-size:15px}
-.why li{display:grid;grid-template-columns:20px 1fr;gap:6px;align-items:baseline}
-.why li::before{content:"✓";color:var(--ok-text);font-weight:700}
-.why li.minus::before{content:"!";color:var(--warn-text)}
+.pickwhy{list-style:none;margin:0;padding:10px 0 0;border-top:.5px solid var(--sep);display:grid;gap:6px;font-size:15px}
+.pickwhy li{display:grid;grid-template-columns:20px 1fr;gap:6px;align-items:baseline}
+.pickwhy li::before{content:"✓";color:var(--ok-text);font-weight:700}
+.pickwhy li.minus::before{content:"!";color:var(--warn-text)}
 .pickact{display:flex;gap:16px;align-items:center}
 .steps{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:0}
 .steps li{display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:start;padding:10px 0;border-top:.5px solid var(--sep)}
@@ -789,7 +790,7 @@ body.has-save #autoMsg{bottom:calc(140px + env(safe-area-inset-bottom,0px))}
     Array.prototype.forEach.call(document.querySelectorAll("#sortSeg button"),function(b){b.setAttribute("aria-pressed",b.getAttribute("data-s")===state.sortMode?"true":"false")});
     var top=ok.slice(0,5), overflow=ok.slice(5);
     var hits=ok.filter(function(x){return x.s.stufe==="vh"||x.s.stufe==="h"}).length;
-    var lrd=lastRunDay();state.newCount=lrd?state.vehicles.filter(function(v){return v.firstSeen&&String(v.firstSeen).slice(0,10)>=lrd}).length:0;
+    var lra=Date.parse(lastRunAt());state.newCount=lra?state.vehicles.filter(function(v){return v.firstSeen&&Date.parse(v.firstSeen)>=lra}).length:0;
     $("saveInfo").textContent=ok.length+" passend, "+hits+" ab 60";
     renderVerdict(ok,hits);
     var box=$("topCards");box.textContent="";
@@ -822,21 +823,21 @@ body.has-save #autoMsg{bottom:calc(140px + env(safe-area-inset-bottom,0px))}
     });
     renderSheet();
   }
-  /* Neu = seit Beginn der letzten Suche erstmals gesehen; nicht, wenn alle neu sind (erste Suche) */
-  function lastRunDay(){var r=state.runs[0];return r&&r.at?String(r.at).slice(0,10):""}
-  function isNew(v){var d=lastRunDay();if(!d||!v.firstSeen||String(v.firstSeen).slice(0,10)<d)return false;return state.newCount<state.vehicles.length}
+  /* Neu = seit Beginn der letzten Suche erstmals gesehen (Zeitpunkt, nicht Tag); nicht, wenn alle neu sind (erste Suche) */
+  function lastRunAt(){var r=state.runs[0];return r&&r.at?String(r.at):""}
+  function isNew(v){var t=lastRunAt();if(!t||!v.firstSeen||Date.parse(v.firstSeen)<Date.parse(t))return false;return state.newCount<state.vehicles.length}
   /* Gründe für ein Auto in Alltagssprache: die stärksten Punkte, dazu die wichtigste Warnung */
   function whyGood(v,s){
     var out=[],p=s.p||{},W=s.W||{},f=s.f||{};
     var parts=Object.keys(p).filter(function(k){return p[k]!=null&&W[k]>0}).map(function(k){return {k:k,f:f[k],w:W[k]}})
       .filter(function(x){return x.f>=0.6}).sort(function(a,b){return b.f*b.w-a.f*a.w});
     parts.forEach(function(x){var t=null,k=x.k;
-      if(k==="preis"){var fp=fairPrice(v);if(fp&&isNum(fp.pct)&&fp.pct>=3)t=chfShort(fp.fair-v.price)+" unter dem fairen Marktpreis"}
+      if(k==="preis"&&!suspectPct(v)){var fp=fairPrice(v);if(fp&&isNum(fp.pct)&&fp.pct>=3)t=chfShort(fp.fair-v.price)+" unter dem fairen Marktpreis"}
       else if(k==="tco"&&s.tco)t="Tiefe Gesamtkosten: ≈ "+chfShort(s.tco.perYear/12)+" pro Monat";
       else if(k==="platz"){var tl=trunkOf(v);if(tl)t="Viel Platz: Kofferraum ≈ "+num(tl)+" l"+(v.slidingDoors===true?", Schiebetüren":"")}
       else if(k==="km"&&isNum(v.km))t="Wenig gefahren: "+num(v.km)+" km";
       else if(k==="alter"&&v.ez)t="Jung: Jahrgang "+yearOf(v.ez);
-      else if(k==="hist")t=[isNum(v.owners)?v.owners+(v.owners===1?" Vorbesitzer":" Vorbesitzer"):null,serviceBookOf(v)==="lückenlos"?"Serviceheft lückenlos":null].filter(Boolean).join(", ")||null;
+      else if(k==="hist")t=[isNum(v.owners)&&v.owners>0?v.owners+" Vorbesitzer":null,serviceBookOf(v)==="lückenlos"?"Serviceheft lückenlos":null].filter(Boolean).join(", ")||null;
       else if(k==="reifen"&&tiresOf(v)==="8fach")t="Sommer- und Winterräder dabei";
       else if(k==="ausst")t="Gut ausgestattet";
       else if(k==="kurz")t="Passt zu deinen Kurzstrecken";
@@ -855,7 +856,7 @@ body.has-save #autoMsg{bottom:calc(140px + env(safe-area-inset-bottom,0px))}
     if(!ok.length)return put("Keine passenden Autos",state.favOnly?"Deine Merkliste ist leer.":state.dealOnly?"Gerade kein Schnäppchen.":"Mit diesen Filtern bleibt nichts übrig. Lockere Preis, Kilometer oder Modelle unter «Filter».");
     var x=ok[0],v=x.v,s=x.s,nNew=ok.filter(function(y){return isNew(y.v)}).length;
     vd.className="hero pick";
-    var hd=el("div","pickhd");hd.appendChild(el("span",null,state.favOnly?"Dein bester Favorit":state.dealOnly?"Bestes Schnäppchen":state.sortMode==="neuste"?"Neu und am besten":"Top-Empfehlung"));
+    var hd=el("div","pickhd");hd.appendChild(el("span",null,state.favOnly?"Dein bester Favorit":state.dealOnly?"Bestes Schnäppchen":state.sortMode==="neuste"&&isNew(v)?"Neu und am besten":"Top-Empfehlung"));
     hd.appendChild(el("span","n",ok.length+(ok.length===1?" Auto passt":" Autos passen")+(nNew?" · "+nNew+" neu":"")));vd.appendChild(hd);
     var c=el("button","pickcar");c.type="button";
     var ring=el("span","ring big "+s.stufe,scoreText(s));ring.setAttribute("aria-label","Score "+scoreText(s));c.appendChild(ring);
@@ -863,9 +864,9 @@ body.has-save #autoMsg{bottom:calc(140px + env(safe-area-inset-bottom,0px))}
     m.appendChild(el("span","pp",isNum(v.price)?chfShort(v.price):"Preis ?"));
     m.appendChild(el("span","pl",[isNum(v.km)?num(v.km)+" km":null,yearOf(v.ez)].filter(Boolean).join(" · ")));
     var dm=driveMinOf(v);m.appendChild(el("span","pl",(v.location||"Ort ?")+(isNum(dm)?" · "+driveLabel(dm,true):"")));
-    [].forEach.call(m.children,function(e){e.style.display="block"});c.appendChild(m);
+    c.appendChild(m);c.setAttribute("aria-label",shortName0(v)+", Score "+scoreText(s)+": Details öffnen");
     c.addEventListener("click",function(){openSheet(v.id)});vd.appendChild(c);
-    var w=whyGood(v,s),ul=el("ul","why");w.plus.forEach(function(t){ul.appendChild(el("li",null,t))});
+    var w=whyGood(v,s),ul=el("ul","pickwhy");w.plus.forEach(function(t){ul.appendChild(el("li",null,t))});
     if(w.minus){var li=el("li","minus",w.minus);ul.appendChild(li)}
     if(ul.children.length)vd.appendChild(ul);
   }
@@ -887,7 +888,7 @@ body.has-save #autoMsg{bottom:calc(140px + env(safe-area-inset-bottom,0px))}
   function carRow(x){
     var v=x.v,s=x.s,mk=(state.marks[v.id]||{}).state;
     var b=el("button","car"+(mk==="angeschaut"?" seen":""));b.type="button";b.id="car-"+v.id;
-    var ring=el("span","ring "+s.stufe,scoreText(s));ring.setAttribute("aria-label","Score "+scoreText(s)+", "+STUFE2[s.stufe]);b.appendChild(ring);
+    var ring=el("span","ring "+s.stufe,scoreText(s));ring.setAttribute("role","img");ring.setAttribute("aria-label","Score "+scoreText(s)+", "+STUFE2[s.stufe]);b.appendChild(ring);
     var mid=el("span","mid");
     var t=el("span","ctitle");var ds=dealStars(v);if(ds)t.appendChild(el("span","star",starTxt(ds)+" "));
     t.appendChild(document.createTextNode(shortName0(v)));if(mk==="merken"){var hh=el("span","heart"," ♥");hh.setAttribute("aria-label","gemerkt");t.appendChild(hh)}
@@ -921,7 +922,7 @@ body.has-save #autoMsg{bottom:calc(140px + env(safe-area-inset-bottom,0px))}
     // Kopf
     var hero=el("div","shero");
     hero.appendChild(el("div","bigp",isNum(v.price)?chfShort(v.price):"Preis ?"));
-    var ring=el("div","ring big "+s.stufe,scoreText(s));ring.setAttribute("aria-label","Score "+scoreText(s));hero.appendChild(ring);
+    var ring=el("div","ring big "+s.stufe,scoreText(s));ring.setAttribute("role","img");ring.setAttribute("aria-label","Score "+scoreText(s));hero.appendChild(ring);
     hero.appendChild(el("span","sub",(v.title||MODEL_FULL[v.model]||"Fahrzeug")));
     hero.appendChild(el("span","lvl",STUFE2[s.stufe]));
     box.appendChild(hero);
@@ -1201,7 +1202,7 @@ body.has-save #autoMsg{bottom:calc(140px + env(safe-area-inset-bottom,0px))}
     d.doc("config/automation").onSnapshot(function(s){state.automation=s.exists?Object.assign({},s.data()):null;renderAuto()},function(){});
     d.collection("vehicles").onSnapshot(function(q){state.loaded=true;state.vehicles=q.docs.map(function(x){var v=Object.assign({},x.data());v.id=x.id;return v});renderCars();renderModel();renderRuns()},function(){state.loaded=true;renderCars();renderModel()});
     d.collection("marks").onSnapshot(function(q){var m={};q.docs.forEach(function(x){m[x.id]=x.data()});state.marks=m;renderCars();renderModel()},function(){});
-    d.collection("runs").orderBy("at","desc").limit(8).onSnapshot(function(q){state.runs=q.docs.map(function(x){return x.data()}).sort(function(a,b){return (Date.parse(b.at)||0)-(Date.parse(a.at)||0)});renderRuns();renderAuto()},function(){});
+    d.collection("runs").orderBy("at","desc").limit(8).onSnapshot(function(q){state.runs=q.docs.map(function(x){return x.data()}).sort(function(a,b){return (Date.parse(b.at)||0)-(Date.parse(a.at)||0)});renderCars();renderRuns();renderAuto()},function(){});
   }).catch(function(){state.loaded=true;renderAll()});
 })();
 </script>

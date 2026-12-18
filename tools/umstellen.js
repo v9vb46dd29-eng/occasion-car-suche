@@ -10,14 +10,15 @@
 var fs = require("fs"), path = require("path"), vm = require("vm");
 var appDir = process.argv[2], dir = process.argv[3], profFile = process.argv[4], outFile = process.argv[5] || "";
 if (!appDir || !dir || !profFile) { console.error("Aufruf: node tools/umstellen.js <app-ordner> <datenordner> <profil.json> [ausgabe.json]"); process.exit(2); }
-function readJson(p) { var o = JSON.parse(fs.readFileSync(p, "utf8")); return o && o.data && typeof o.data === "object" && !Array.isArray(o.data) && !("price" in o) ? o.data : o; }
+function readJson(p) { var o; try { o = JSON.parse(fs.readFileSync(p, "utf8")); } catch (e) { console.error("Ungültiges JSON: " + p + " (" + e.message + ")"); process.exit(3); } return o && o.data && typeof o.data === "object" && !Array.isArray(o.data) && !("price" in o) ? o.data : o; }
 function readDir(d) { var out = {}; if (!fs.existsSync(d)) return out;
   fs.readdirSync(d).filter(function (f) { return /\.json$/.test(f); }).forEach(function (f) { out[f.replace(/\.json$/, "")] = readJson(path.join(d, f)); }); return out; }
 function opt(p) { return fs.existsSync(p) ? readJson(p) : null; }
 
 var vehicles = readDir(path.join(dir, "vehicles")), marks = readDir(path.join(dir, "marks"));
 var savedParams = opt(path.join(dir, "config", "params.json")), oldProfile = opt(path.join(dir, "config", "profile.json"));
-var wanted = JSON.parse(fs.readFileSync(profFile, "utf8"));
+if (outFile && path.resolve(outFile).startsWith(path.resolve(dir) + path.sep)) { console.error("Ausgabe nicht in den Datenordner schreiben: " + outFile); process.exit(2); }
+var wanted = readJson(profFile);
 if (!Object.keys(vehicles).length) { console.error("Keine Fahrzeuge in " + path.join(dir, "vehicles")); process.exit(3); }
 
 function engine(profile) {
@@ -31,6 +32,7 @@ function engine(profile) {
   S.applyProfile(profile);
   return S;
 }
+function dmS(d) { return typeof d === "number" && isFinite(d) ? d : 999; } // wie dmSort im Dashboard: 0 Minuten ist gültig
 /* Gleiche Zusammensetzung wie Dashboard und tools/score-node.js: DEFAULTS nach dem Profil, darüber die gespeicherten Filter */
 function rank(S) {
   var p = Object.assign(JSON.parse(JSON.stringify(S.DEFAULTS)), savedParams || {});
@@ -44,7 +46,7 @@ function rank(S) {
     out[v.id] = { why: why, pts: s.total != null ? s.total : ((s.base || 0) + (s.max || 0)) / 2, shown: s.total == null ? null : Math.round(s.total), dm: S.driveMinOf(v) };
   });
   var ok = Object.keys(out).filter(function (id) { return !out[id].why.length; })
-    .sort(function (a, b) { var d = out[b].pts - out[a].pts; return Math.abs(d) > 0.001 ? d : ((out[a].dm || 999) - (out[b].dm || 999)); });
+    .sort(function (a, b) { var d = out[b].pts - out[a].pts; return Math.abs(d) > 0.001 ? d : (dmS(out[a].dm) - dmS(out[b].dm)); });
   ok.forEach(function (id, i) { out[id].rank = i + 1; });
   return { out: out, ok: ok, params: p };
 }

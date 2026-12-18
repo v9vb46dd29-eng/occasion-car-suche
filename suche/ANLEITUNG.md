@@ -11,7 +11,16 @@ Erfinde keine Angaben. Der Suchlauf schreibt nur Rohdaten; den Score rechnet das
 - Datenspeicher: Tool `ArtifactData` (ToolSearch `select:ArtifactData`), immer mit der Artifact-URL aus dem Prompt. Fehlt es, die Datenbank-Tools des Artifact-Connectors nehmen (`db_list`, `db_get`, `db_write`).
 - Dateien des Artifacts: Tool `Artifact`, action `read`, `paths` [`katalog.js`, `plz.js`, `score.js`, `score-node.js`, `fahrzeit.js`, `fc.js`, `as24.js`], `out_dir` z.B. `/tmp/os/app` (sonst `read_file` des Connectors). Einmal zu Beginn laden. Die Speicherorte stehen im Ergebnis; alle Dateien müssen im selben Ordner liegen, unten `/tmp/os/app` genannt.
 - Firecrawl, Weg A (Standard): `node /tmp/os/app/fc.js <art> <url> <datei.json>` ruft Firecrawl direkt über die API auf und speichert die Seite als Datei; die Regeln aus 4 sind im Skript fest eingebaut. Arten: `liste` (AutoScout24-Liste), `inserat`, `h1` (Verfügbarkeit), `comparis`, `tutti`. Der Schlüssel liegt als Netzwerk-Secret in der Cloud-Umgebung der Aufgabe. Zu Beginn einmal `node /tmp/os/app/fc.js credits`: zeigt die echten Restcredits des Kontos.
-- Welcher Weg: Endet `fc.js credits` mit Exit 0, gilt Weg A für den ganzen Lauf. Mit Exit 1 (kein Netzzugang zu api.firecrawl.dev, z.B. Proxy-Sperre) oder Exit 3 (Schlüssel fehlt) gilt Weg B, falls das Firecrawl-Tool da ist. Exit 4: Credits aufgebraucht, siehe 4. Den gewählten Weg in der summary nennen («Firecrawl über API» bzw. «über Connector»).
+- Welcher Weg: nur nach `fc.js credits` zu Beginn entscheiden (bei Exit 1 einmal nach einer Minute wiederholen):
+
+  | Exit | Bedeutung | Handlung |
+  |---|---|---|
+  | 0 | Zugang ok | Weg A für den ganzen Lauf |
+  | 1 (auch nach Wiederholung) oder 3 | kein Netzzugang zu api.firecrawl.dev bzw. Schlüssel fehlt | Weg B, falls das Firecrawl-Tool da ist; sonst runs `fehlgeschlagen` (Text unten) |
+  | 4 | Konto leer | siehe 4 («abgebrochen»); Weg B hilft nicht, gleiches Konto |
+  | 2 | Aufruf falsch | Aufruf korrigieren, zählt nicht für die Wahl |
+
+  Bei Seitenaufrufen (`fc.js <art> …`) heisst Exit 1 nur «diese Seite fehlgeschlagen» (Zeile `http`/`fehler` lesen, z.B. 404 = Inserat weg): kein Wechsel des Wegs. Exit 3 oder 4 mitten im Lauf: geordnet aufhören wie in 5 bzw. 4, nicht wechseln. Den gewählten Weg in der summary nennen («Firecrawl über API» bzw. «über Connector»).
 - Firecrawl, Weg B (Connector): ToolSearch `select:mcp__Firecrawl__firecrawl_scrape`. Dieselben Optionen wie `fc.js` von Hand setzen (Optionen je Art stehen in `fc.js` unter `ARTEN`; immer `formats ["markdown"]`, `maxAge 0`, `proxy "basic"`). Das Ergebnis sofort als `{"markdown": …, "metadata": …}` in eine Datei schreiben, dann wie bei Weg A mit `as24.js` auslesen. Restcredits zeigt Weg B nicht: nur `creditsEst` zählen. Gibt es weder Weg A noch Weg B: runs status `fehlgeschlagen`, summary «Kein Firecrawl-Zugang: Schlüssel in der Cloud-Umgebung unter Network secrets für api.firecrawl.dev eintragen oder den Firecrawl-Connector der Aufgabe einschalten», keine Fahrzeuge ändern.
 - Seiten auslesen: `node /tmp/os/app/as24.js liste <datei.json> <modellkey>` (Tabelle der Inserate, schreibt `<datei>.rows.json`) und `node /tmp/os/app/as24.js inserat <datei.json>` (die Angaben für 10 als kurzes JSON). Ganze Seiten nur lesen, wenn das Skript «nicht erkannt» oder «KEIN JSON-LD» meldet oder eine Angabe fehlt, die du brauchst (dann gezielt mit grep).
 - Zeitstempel immer aus der echten Zeit (`date -u +%Y-%m-%dT%H:%M:%SZ`), UTC mit Z; nie schätzen oder runden.
