@@ -14,7 +14,7 @@ Jede Person betreibt ihre eigene Instanz mit eigenem Wohnort, eigenen Fahrzeugkl
 |---|---|---|
 | Dashboard | eigenes Artifact in claude.ai, eigene Datenbank | im Claude-Abo der Person |
 | Suchlauf | eigene geplante Aufgabe in Claude Code, liest `suche/ANLEITUNG.md` aus diesem Repo | Claude-Abo der Person |
-| Inserate lesen | Firecrawl-Connector, eigenes Konto (Gratisplan 1'000 Credits pro Monat) | Person |
+| Inserate lesen | Firecrawl über die API (`fc.js`, Schlüssel als Network secret der Cloud-Umgebung), eigenes Konto (Gratisplan 1'000 Credits pro Monat) | Person |
 | Code, Katalog, Anleitung | dieses öffentliche Repo | – |
 
 Das Repo enthält keine persönlichen Angaben: keine Namen, Wohnorte, Artifact-Links oder Aufgaben-IDs. Alles Persönliche steht im Profil in der Datenbank der jeweiligen Instanz.
@@ -38,7 +38,7 @@ Das Repo enthält keine persönlichen Angaben: keine Namen, Wohnorte, Artifact-L
 ## 4. Nicht-Ziele
 
 - Keine zentrale Suche für mehrere Personen und kein gemeinsames Dashboard.
-- Keine eigene Website ausserhalb von claude.ai, kein Server und keine API-Schlüssel.
+- Keine eigene Website ausserhalb von claude.ai und kein Server. Einziger Schlüssel ist der eigene Firecrawl-Schlüssel, als Network secret der Cloud-Umgebung (nie im Repo, nie im Chat).
 - Keine Kompakt- oder Kleinwagen und keine Limousinen.
 - Kein Ausland, kein Leasing, keine Neuwagen.
 - Keine weiteren Sprachen, nur Deutsch.
