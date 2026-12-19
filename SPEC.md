@@ -1,6 +1,6 @@
 # Spec: Occasion-Suche
 
-Stand 18.12.2026 · Entwurf zur Freigabe (Gate 1). Code entsteht erst nach der Freigabe.
+Stand 19.12.2026 · Stufen 1 bis 3 umgesetzt, erste bestehende Instanz umgestellt. Offen: Einrichtungstest mit einer Person ausserhalb des Projekts (H4) und ein Kombi-Testlauf (H1/H3), der die als «ungeprüft» markierten Suchpfade bestätigt.
 
 ## 1. Ziel und Zielgruppe
 

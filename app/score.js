@@ -292,7 +292,7 @@
       var u=PLZ_U[k];PLZ_U[k]=u===undefined||u===z?z:(u&&plzInfo(u)&&plzInfo(u).k===kt?u:null)} // PLZ_U: Name ohne Kanton, nur wenn eindeutig
     PLZ_RAW.split("\n").forEach(function(l){var f=l.split("|");if(f.length<5)return;PLZ_T[f[0]]={n:f[1],k:f[2],la:+f[3],lo:+f[4]};
       put(f[1],f[2],f[0]);put(f[1].replace(/\s+\d+$/,""),f[2],f[0]);
-      if(/\//.test(f[1]))f[1].split("/").forEach(function(p){put(p,f[2],f[0])})}); // zweisprachig: «Biel/Bienne»
+      if(/\//.test(f[1]))f[1].split("/").forEach(function(p){put(p,f[2],f[0])})}); // zweisprachig, z.B. «Fribourg/Freiburg»
     if(typeof PLZ_ALIAS_RAW==="string")PLZ_ALIAS_RAW.split("\n").forEach(function(l){var f=l.split("|");if(f.length<3)return;put(f[0],f[1],f[2])});
     [["Hatswil","TG","8580"],["St-Légier","VD","1806"]].forEach(function(a){put(a[0],a[1],a[2])})} // Weiler ohne eigene PLZ
   function plzInfo(z){plzLoad();return PLZ_T[String(z||"")]||null}

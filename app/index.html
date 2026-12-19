@@ -945,7 +945,7 @@ body.has-save #autoMsg{bottom:calc(140px + env(safe-area-inset-bottom,0px))}
       kv("Plätze",v.seats?String(v.seats):"?"),
       kv("Schiebetüren",v.slidingDoors===true?"Ja":v.slidingDoors===false?"Nein":"?"),
       kv("Länge",s.len?(s.len/1000).toFixed(2).replace(".",",")+" m":"?"),
-      kv("Kofferraum",(trunkOf(v)?"≈ "+num(trunkOf(v))+" l (5 Sitze"+(isNum(v.trunkL)&&v.trunkL>100?", Inserat)":", Modellwert)"):"?")+(v.trunk?" · "+v.trunk:"")),
+      kv("Kofferraum",(trunkOf(v)?"≈ "+num(trunkOf(v))+" l (5 Sitze"+(isNum(v.trunkL)&&v.trunkL>100?", Inserat)":", Modellwert)"):"?")+(v.trunk&&!(trunkOf(v)&&String(v.trunk).replace(/['’]/g,"").indexOf(String(Math.round(trunkOf(v))))>=0)?" · "+v.trunk:"")),
       kv("Antrieb, Getriebe",(v.fuel||"?")+", "+(v.gear||"?")),
       isEv(v)?kv("Akku",(battKwhOf(v)?battKwhOf(v)+" kWh":"?")+(isNum(v.batterySoh)?" · Zustand "+Math.round(v.batterySoh)+" %":" · Zustand ?")+(isNum(v.batteryRentMonth)?" · gemietet":"")):null,
       isEv(v)?kv("Reichweite WLTP",isNum(rangeOf(v))?rangeOf(v)+" km"+(isNum(v.rangeKm)?"":" (Modellwert)"):"?"):null,

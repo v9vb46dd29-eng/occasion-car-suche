@@ -16,6 +16,7 @@ function readJson(p) { var o = JSON.parse(fs.readFileSync(p, "utf8")); return o 
 function readDir(d) { var out = {}; if (!fs.existsSync(d)) return out;
   fs.readdirSync(d).filter(function (f) { return /\.json$/.test(f); }).forEach(function (f) { out[f.replace(/\.json$/, "")] = readJson(path.join(d, f)); }); return out; }
 function opt(p) { return fs.existsSync(p) ? readJson(p) : null; }
+if (!fs.existsSync(path.join(dir, "vehicles"))) { console.error("Ordner fehlt: " + path.join(dir, "vehicles")); process.exit(3); }
 var vehicles = readDir(path.join(dir, "vehicles")), marks = readDir(path.join(dir, "marks"));
 var savedParams = opt(path.join(dir, "config", "params.json")), profile = opt(path.join(dir, "config", "profile.json"));
 
