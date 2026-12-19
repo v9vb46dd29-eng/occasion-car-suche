@@ -77,6 +77,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,su
 .list>.car+.car::before{left:72px}
 .kv{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 16px;min-height:44px}
 .kv .k{min-width:0}
+.kv .k .sd{display:block;font-size:13px;color:var(--label2);margin-top:1px}
 .kv .v{color:var(--label2);text-align:right;font-variant-numeric:tabular-nums;min-width:0;overflow-wrap:anywhere}
 .kvtext{padding:11px 16px;font-size:15px;display:grid;gap:2px}
 .kvtext.sub{color:var(--label2);font-size:13px;padding-bottom:4px}
@@ -304,11 +305,19 @@ body.has-save #autoMsg{bottom:calc(140px + env(safe-area-inset-bottom,0px))}
       <h1 id="h-filter">Filter</h1>
       <span class="sub">Die Liste passt sich sofort an. Gespeicherte Filter gelten auch für die automatische Suche.</span>
     </header>
-    <details class="grp more" id="profileGrp">
-      <summary class="ghdr"><span>Profil</span><span class="mini" id="prSum" style="margin-left:auto;margin-right:10px;color:var(--label2)"></span></summary>
+    <div class="grp" id="areaGrp">
+      <h2 class="ghdr">Suchgebiet</h2>
       <div class="list">
         <label class="kv" for="prZip"><span class="k">Wohnort (PLZ)</span><span class="v"><input id="prZip" class="zip" inputmode="numeric" maxlength="4" autocomplete="postal-code" placeholder="z.B. 4051"></span></label>
         <div class="kvtext sub nosep" id="prPlace" aria-live="polite"></div>
+        <label class="kv" for="pDrive"><span class="k">Suchradius<span class="sd" id="pDriveLbl">Fahrzeit ab Wohnort</span></span><span class="sel"><select id="pDrive"><option value="0">Ganze Schweiz</option><option value="30">bis 30 min</option><option value="45">bis 45 min</option><option value="60">bis 1 h</option><option value="90">bis 1 h 30</option><option value="120">bis 2 h</option></select></span></label>
+      </div>
+      <p class="gfoot" id="zipMsg" role="status" hidden></p>
+      <p class="gfoot">Fahrzeit mit dem Auto ab deiner PLZ, geschätzt. Die PLZ wird sofort gespeichert, der Suchradius mit den übrigen Filtern. Beides gilt für die Liste und die wöchentliche Suche.</p>
+    </div>
+    <details class="grp more" id="profileGrp">
+      <summary class="ghdr"><span>Profil</span><span class="mini" id="prSum" style="margin-left:auto;margin-right:10px;color:var(--label2)"></span></summary>
+      <div class="list">
         <label class="kv" for="prKurz"><span class="k">Kurzstrecken</span><span class="sel"><select id="prKurz"><option value="oft">meistens</option><option value="gemischt">gemischt</option><option value="selten">selten</option></select></span></label>
         <label class="kv" for="prLaden"><span class="k">Laden zu Hause (Steckdose)</span><span class="sel"><select id="prLaden"><option value="keine">nein</option><option value="zuhause">ja</option></select></span></label>
         <label class="kv" for="prPlatz"><span class="k">Platzbedarf im Kofferraum</span><span class="sel"><select id="prPlatz"><option value="gross">gross</option><option value="mittel">mittel</option><option value="klein">klein</option></select></span></label>
@@ -348,7 +357,6 @@ body.has-save #autoMsg{bottom:calc(140px + env(safe-area-inset-bottom,0px))}
       <div class="list">
         <label class="kv" for="pSeats"><span class="k">Sitzplätze</span><span class="sel"><select id="pSeats"><option value="5">ab 5</option><option value="7">ab 7</option></select></span></label>
         <label class="kv" for="pGear"><span class="k">Getriebe</span><span class="sel"><select id="pGear"><option value="alle">Alle</option><option value="manuell">Nur manuell</option><option value="automat">Nur Automat</option></select></span></label>
-        <label class="kv" for="pDrive"><span class="k" id="pDriveLbl">Fahrzeit ab Wohnort</span><span class="sel"><select id="pDrive"><option value="0">Ganze Schweiz</option><option value="60">bis 1 h</option><option value="90">bis 1 h 30</option><option value="120">bis 2 h</option></select></span></label>
       </div>
     </div>
     <div class="grp">
@@ -532,30 +540,53 @@ body.has-save #autoMsg{bottom:calc(140px + env(safe-area-inset-bottom,0px))}
       i.addEventListener("change",function(){prEdit()});l.appendChild(i);l.appendChild(el("span",null,c[1]));cb.appendChild(l)})}
     Array.prototype.forEach.call(cb.querySelectorAll("input"),function(i){i.checked=pr.classes.indexOf(i.value)>=0});
     if(document.activeElement!==$("prZip"))$("prZip").value=pr.zip;
+    $("prZip").disabled=!!state.profile&&(!db||!state.canWrite);
     $("prKurz").value=pr.kurz;$("prLaden").value=pr.laden;$("prPlatz").value=pr.platz;
     $("prKinder").checked=!!pr.kinder;$("prLang").checked=!!pr.lang;$("prSeats7").checked=!!pr.seats7;
     if(document.activeElement!==$("prKm"))$("prKm").value=pr.kmYear;
     if(document.activeElement!==$("prBudget"))$("prBudget").value=pr.budget;
     var inf=plzInfo(pr.zip);
-    $("prPlace").textContent=!pr.zip?"Ohne PLZ zeigt die Liste keine Fahrzeit.":inf?inf.n+" ("+inf.k+")":"Diese PLZ ist nicht bekannt.";
+    renderZip();
     var dirty=!!prDraft&&JSON.stringify(prDraft)!==JSON.stringify(normProfile(state.profile||{}));
     $("prSave").disabled=!db||!state.canWrite||!dirty||(pr.zip&&!inf)||!pr.classes.length;
     $("prSave").textContent=state.profile?"Profil speichern":"Profil anlegen";
     var cn=CLASSES.filter(function(c){return pr.classes.indexOf(c[0])>=0}).map(function(c){return c[1].split(" ")[0]});
     $("prSum").textContent=state.profile?[inf?inf.n:"",cn.length===CLASSES.length?"alle Klassen":cn.join(", ")].filter(Boolean).join(" · "):"noch nicht eingerichtet";
     if(state.profileLoaded&&!state.prOpened){state.prOpened=true;if(!state.profile)$("profileGrp").open=true}
-    var h=homeName();$("pDriveLbl").textContent=h?"Fahrzeit ab "+h:"Fahrzeit ab Wohnort";
+    var h=homeName();$("pDriveLbl").textContent=h?"Fahrzeit ab "+h:"Zuerst PLZ eingeben";
+    $("pDrive").disabled=!h&&!state.params.maxDrive;
+  }
+  /* PLZ im Suchgebiet: mit Profil sofort gespeichert (nur zip und place, Filter bleiben), ohne Profil Teil des Entwurfs */
+  function renderZip(){
+    var z=document.activeElement===$("prZip")?$("prZip").value.replace(/\D/g,""):prCur().zip,inf=plzInfo(z);
+    $("prPlace").textContent=!z?"Ohne PLZ gibt es keine Fahrzeit und keinen Suchradius.":z.length<4?"":
+      inf?inf.n+" ("+inf.k+")"+(state.profile?"":" · wird mit «Profil anlegen» gespeichert"):"Diese PLZ ist nicht bekannt.";
+  }
+  function saveZip(z){
+    if(!db||!state.canWrite||!state.profile||z===state.profile.zip)return;
+    var inf=plzInfo(z),place=inf?inf.n:"";
+    if(prDraft){prDraft.zip=z;prDraft.place=place}
+    db.doc("config/profile").set(Object.assign({},state.profile,{zip:z,place:place,updatedAt:new Date().toISOString()}))
+      .then(function(){show("zipMsg",z?"Gespeichert: "+place+".":"Wohnort entfernt.","ok")},
+        function(e){show("zipMsg",e&&e.code==="invalid_argument"?"Du hast hier nur Lesezugriff.":"Speichern hat nicht geklappt. Bitte nochmals versuchen.","bad")});
   }
   function prEdit(){
     var cls=Array.prototype.filter.call($("prClasses").querySelectorAll("input"),function(i){return i.checked}).map(function(i){return i.value});
-    var km=Number($("prKm").value),bu=Number($("prBudget").value),z=$("prZip").value.replace(/\D/g,"").slice(0,4);
+    var km=Number($("prKm").value),bu=Number($("prBudget").value),z=state.profile?prCur().zip:$("prZip").value.replace(/\D/g,"").slice(0,4);
     var o=normProfile({zip:z,classes:cls,kurz:$("prKurz").value,laden:$("prLaden").value,platz:$("prPlatz").value,kinder:$("prKinder").checked,lang:$("prLang").checked,seats7:$("prSeats7").checked,
       kmYear:isFinite(km)&&km>=1000?Math.round(km):prCur().kmYear,budget:isFinite(bu)&&bu>=0?Math.round(bu):prCur().budget});
     o.classes=cls; // Entwurf: echte Auswahl, auch leer (Speichern ist dann gesperrt)
     var inf=plzInfo(o.zip);o.place=inf?inf.n:"";prDraft=o;renderProfile();
   }
   ["prKurz","prLaden","prPlatz","prKinder","prLang","prSeats7","prKm","prBudget"].forEach(function(id){$(id).addEventListener("change",prEdit)});
-  $("prZip").addEventListener("input",prEdit);
+  $("prZip").addEventListener("input",function(){
+    if(!state.profile){prEdit();return}
+    var z=$("prZip").value.replace(/\D/g,"").slice(0,4);show("zipMsg","");renderZip();
+    if(z.length===4&&plzInfo(z))saveZip(z)});
+  $("prZip").addEventListener("change",function(){
+    if(!state.profile)return;
+    var z=$("prZip").value.replace(/\D/g,"").slice(0,4);
+    if(!z)saveZip("");else if(!plzInfo(z)){$("prZip").value=state.profile.zip;renderZip();show("zipMsg","Diese PLZ ist nicht bekannt. Gespeichert bleibt "+(state.profile.place||state.profile.zip||"keine PLZ")+".","bad")}});
   $("prSave").addEventListener("click",function(){
     if(!db||!prDraft)return;var pr=prDraft,b=$("prSave");b.disabled=true;
     var data=Object.assign({},pr,{updatedAt:new Date().toISOString()});
