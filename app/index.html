@@ -310,10 +310,10 @@ body.has-save #autoMsg{bottom:calc(140px + env(safe-area-inset-bottom,0px))}
       <div class="list">
         <label class="kv" for="prZip"><span class="k">Wohnort (PLZ)</span><span class="v"><input id="prZip" class="zip" inputmode="numeric" maxlength="4" autocomplete="postal-code" placeholder="z.B. 4051"></span></label>
         <div class="kvtext sub nosep" id="prPlace" aria-live="polite"></div>
-        <label class="kv" for="pDrive"><span class="k">Suchradius<span class="sd" id="pDriveLbl">Fahrzeit ab Wohnort</span></span><span class="sel"><select id="pDrive"><option value="0">Ganze Schweiz</option><option value="30">bis 30 min</option><option value="45">bis 45 min</option><option value="60">bis 1 h</option><option value="90">bis 1 h 30</option><option value="120">bis 2 h</option></select></span></label>
+        <label class="kv" for="pDrive"><span class="k">Suchradius <span class="sd" id="pDriveLbl">Fahrzeit ab Wohnort</span></span><span class="sel"><select id="pDrive" aria-label="Suchradius" aria-describedby="pDriveLbl"><option value="0">Ganze Schweiz</option><option value="30">bis 30 min</option><option value="45">bis 45 min</option><option value="60">bis 1 h</option><option value="90">bis 1 h 30</option><option value="120">bis 2 h</option></select></span></label>
       </div>
       <p class="gfoot" id="zipMsg" role="status" hidden></p>
-      <p class="gfoot">Fahrzeit mit dem Auto ab deiner PLZ, geschätzt. Die PLZ wird sofort gespeichert, der Suchradius mit den übrigen Filtern. Beides gilt für die Liste und die wöchentliche Suche.</p>
+      <p class="gfoot">Fahrzeit mit dem Auto ab deiner PLZ, geschätzt. Mit Profil wird die PLZ sofort gespeichert, der Suchradius mit den übrigen Filtern. Beides gilt für die Liste und die wöchentliche Suche.</p>
     </div>
     <details class="grp more" id="profileGrp">
       <summary class="ghdr"><span>Profil</span><span class="mini" id="prSum" style="margin-left:auto;margin-right:10px;color:var(--label2)"></span></summary>
@@ -553,7 +553,7 @@ body.has-save #autoMsg{bottom:calc(140px + env(safe-area-inset-bottom,0px))}
     var cn=CLASSES.filter(function(c){return pr.classes.indexOf(c[0])>=0}).map(function(c){return c[1].split(" ")[0]});
     $("prSum").textContent=state.profile?[inf?inf.n:"",cn.length===CLASSES.length?"alle Klassen":cn.join(", ")].filter(Boolean).join(" · "):"noch nicht eingerichtet";
     if(state.profileLoaded&&!state.prOpened){state.prOpened=true;if(!state.profile)$("profileGrp").open=true}
-    var h=homeName();$("pDriveLbl").textContent=h?"Fahrzeit ab "+h:"Zuerst PLZ eingeben";
+    var h=homeName();$("pDriveLbl").textContent=h?"Fahrzeit ab "+h:state.profile?"Zuerst PLZ eingeben":"Zuerst Profil anlegen";
     $("pDrive").disabled=!h&&!state.params.maxDrive;
   }
   /* PLZ im Suchgebiet: mit Profil sofort gespeichert (nur zip und place, Filter bleiben), ohne Profil Teil des Entwurfs */
@@ -562,13 +562,15 @@ body.has-save #autoMsg{bottom:calc(140px + env(safe-area-inset-bottom,0px))}
     $("prPlace").textContent=!z?"Ohne PLZ gibt es keine Fahrzeit und keinen Suchradius.":z.length<4?"":
       inf?inf.n+" ("+inf.k+")"+(state.profile?"":" · wird mit «Profil anlegen» gespeichert"):"Diese PLZ ist nicht bekannt.";
   }
+  var zipTimer=null,zipReq=null;
   function saveZip(z){
-    if(!db||!state.canWrite||!state.profile||z===state.profile.zip)return;
-    var inf=plzInfo(z),place=inf?inf.n:"";
-    if(prDraft){prDraft.zip=z;prDraft.place=place}
+    clearTimeout(zipTimer);
+    if(!db||!state.canWrite||!state.profile||z===(zipReq!=null?zipReq:state.profile.zip))return;
+    var inf=plzInfo(z),place=inf?inf.n:"";zipReq=z;
     db.doc("config/profile").set(Object.assign({},state.profile,{zip:z,place:place,updatedAt:new Date().toISOString()}))
-      .then(function(){show("zipMsg",z?"Gespeichert: "+place+".":"Wohnort entfernt.","ok")},
-        function(e){show("zipMsg",e&&e.code==="invalid_argument"?"Du hast hier nur Lesezugriff.":"Speichern hat nicht geklappt. Bitte nochmals versuchen.","bad")});
+      .then(function(){zipReq=null;if(prDraft){prDraft.zip=z;prDraft.place=place}
+        show("zipMsg",z?"Gespeichert: "+place+".":"Wohnort entfernt. Neue PLZ eingeben, um ihn wieder zu setzen.","ok")},
+        function(e){zipReq=null;show("zipMsg",e&&e.code==="invalid_argument"?"Du hast hier nur Lesezugriff.":"Speichern hat nicht geklappt. Bitte nochmals versuchen.","bad")});
   }
   function prEdit(){
     var cls=Array.prototype.filter.call($("prClasses").querySelectorAll("input"),function(i){return i.checked}).map(function(i){return i.value});
@@ -582,11 +584,11 @@ body.has-save #autoMsg{bottom:calc(140px + env(safe-area-inset-bottom,0px))}
   $("prZip").addEventListener("input",function(){
     if(!state.profile){prEdit();return}
     var z=$("prZip").value.replace(/\D/g,"").slice(0,4);show("zipMsg","");renderZip();
-    if(z.length===4&&plzInfo(z))saveZip(z)});
+    clearTimeout(zipTimer);if(z.length===4&&plzInfo(z))zipTimer=setTimeout(function(){saveZip(z)},500)});
   $("prZip").addEventListener("change",function(){
     if(!state.profile)return;
     var z=$("prZip").value.replace(/\D/g,"").slice(0,4);
-    if(!z)saveZip("");else if(!plzInfo(z)){$("prZip").value=state.profile.zip;renderZip();show("zipMsg","Diese PLZ ist nicht bekannt. Gespeichert bleibt "+(state.profile.place||state.profile.zip||"keine PLZ")+".","bad")}});
+    if(!z)saveZip("");else if(plzInfo(z))saveZip(z);else{clearTimeout(zipTimer);$("prZip").value=state.profile.zip;renderZip();show("zipMsg","Diese PLZ ist nicht bekannt. Gespeichert bleibt "+(state.profile.place||state.profile.zip||"keine PLZ")+".","bad")}});
   $("prSave").addEventListener("click",function(){
     if(!db||!prDraft)return;var pr=prDraft,b=$("prSave");b.disabled=true;
     var data=Object.assign({},pr,{updatedAt:new Date().toISOString()});

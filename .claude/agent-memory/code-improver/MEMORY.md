@@ -17,6 +17,9 @@
 - fc.js Exit-Codes: 0 ok, 1 Seite/Netz/Firecrawl-Fehler (bei Seitenaufruf auch 404), 2 Aufruf, 3 Schlüssel, 4 Credits. ANLEITUNG 1 Wegwahl A/B gilt nur für `fc.js credits`.
 - as24.js liste Zeilenformat: {id:"autoscout24-<n>", model, title, url, price, km, ez ("YYYY-MM", auch "YYYY-00" oder null), fuel, ps, gear, seller, dealer, zip, loc, kombi}. Ohne JSON-LD (linkRows) sind price/km/ez/zip/loc null. Typ von price/km im JSON-LD unverifiziert.
 - kandidaten.js: Katalog-Variantenregeln (MUSS/NICHT/NUTZ) per Titel; mehrere Modellschlüssel teilen as24-Slugs (tourneo-connect, prius, c4, caddy, kangoo, combo).
+- show(id,text,kind) in index.html setzt className="msg…" und überschreibt vorhandene Klassen (z.B. gfoot).
+- driveMinOf ohne Wohnort fällt auf gespeichertes v.driveMin zurück (Legacy); homeName()/homeZip() lesen nur state.profile, nicht den Entwurf prDraft.
+- PLZ/Suchgebiet (Review 4): Filter-Tab hat Gruppe «Suchgebiet» (#prZip, #pDrive). Mit Profil speichert saveZip sofort nur zip/place in config/profile; ohne Profil bleibt PLZ im prDraft. kandidaten.js nutzt «Fahrzeit unbekannt» nur gefiltert (Zeile 129/132), score.js-Änderung (kein Grund ohne Wohnort) ist dort unkritisch.
 
 ## Befunde Review 1 (Stand claude/bold-galileo-1ks91x)
 Nachtrag der Hauptsitzung: Die ersten fünf Befunde sind im Commit nach Review 1 behoben und geprüft; der sechste bleibt offen.
@@ -33,6 +36,11 @@ Nachtrag der Hauptsitzung: alle Befunde behoben und geprüft (Stile im Browser g
 Nachtrag der Hauptsitzung: alle hohen und mittleren Befunde behoben und mit synthetischen Zeilen geprüft (Sortierschlüssel Fahrzeit + 10 min je Rang, unsichere Zeilen füllen `offen` auf, Zahlen aus Strings, EZ-Prüfung, Kompakt-SUV ohne Fahrzeit unsicher, Titelregex korrigiert, NUTZ nur Vans, `wiederAktiv`, seen erst nach Annahme, pendingOpen mit url, --max als Restbudget). Offen: Hybridart (niedrig).
 - Hoch: RANG van:0 mit `|| 1` wird zu 1; Comparator mit 10-min-Band nicht transitiv; unsicher-Zeilen (Fallback ohne JSON-LD, tutti) werden nie geöffnet und landen jeden Lauf in pendingOpen.
 - Mittel: price/km nicht zu Zahl coerced; ez null/«-00» ungeprüft; Kompakt-SUV ohne Fahrzeit rutscht durch; Titelregex (zafira-tourer MUSS «tourer» trifft Facelift «Zafira» nicht, proace `\bl\b` trifft «1.5 l», long ohne \b, grand-kangoo); NUTZ nur für cls van anwenden; entfernt-Fahrzeuge (wieder aktiv) gehen verloren; seen[id] vor Variantenfilter; ANLEITUNG: pendingOpen nur IDs, Fortsetzung hat keine rows mehr, --max muss Restbudget sein, Datenordner-Zeitpunkt unklar, comparis-Zeilen ohne kombi.
+
+## Befunde Review 4 (PLZ/Suchradius im Filter-Tab) – FREIGABE, keine blockierenden Punkte
+Nachtrag der Hauptsitzung: umgesetzt und im Browser geprüft: Texte ohne Profil («Zuerst Profil anlegen», Fusszeile «Mit Profil …»), #pDrive mit aria-label und aria-describedby, prDraft erst nach erfolgreichem set, Speichern nach 500 ms Pause oder beim Verlassen (zipReq gegen übersprungene Schreibvorgänge), Meldung nach Leeren mit Hinweis. Offen: zipMsg hidden-Toggle (Vorlesen).
+- Mittel: ohne Profil sagt Fusszeile «PLZ wird sofort gespeichert» (falsch) und pDriveLbl «Zuerst PLZ eingeben» trotz Entwurfs-PLZ (besser «Zuerst Profil anlegen»); #pDrive-Name = Label inkl. .sd-Span ohne Leerraum (Fix: aria-label + aria-describedby).
+- Niedrig: saveZip zieht prDraft vor dem set nach (Fehlerfall); Leeren beim Blur löscht Wohnort ohne Rückfrage; zipMsg hidden-Toggle wird evtl. nicht vorgelesen; Speichern bei jeder gültigen 4-stelligen Eingabe (Debounce oder nur bei change).
 
 ## Feedback des Nutzers
 - Noch keines.
