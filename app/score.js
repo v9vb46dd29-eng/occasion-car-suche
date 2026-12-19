@@ -263,7 +263,7 @@
     if(v.platform&&p.platforms.indexOf(v.platform)<0)w.push("Plattform abgewählt");
     var dc=driveCat(v),dsel=drivesOf(p);
     var dm=driveMinOf(v);
-    if(p.maxDrive&&!isNum(dm))w.push("Fahrzeit unbekannt");
+    if(p.maxDrive&&!isNum(dm)){if(homeZip())w.push("Fahrzeit unbekannt")} // ohne Wohnort kein Suchradius (wie in der Suchanleitung)
     else if(p.maxDrive&&dm>p.maxDrive)w.push("über "+driveLabel(p.maxDrive).replace("≈ ",""));
     if(dc&&dsel.indexOf(dc)<0)w.push(DRIVE_LABEL[dc]+" abgewählt");
     else if(!dc&&dsel.length<DRIVES.length)w.push("Antrieb unklar");
