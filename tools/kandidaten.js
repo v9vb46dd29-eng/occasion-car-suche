@@ -6,9 +6,9 @@
      {id, model, title, price, km, ez:"YYYY-MM", fuel, gear, zip, loc, kombi}.
    --max: neue Inserate, die in diesem Lauf noch geöffnet werden dürfen (20 minus bereits geöffnete).
    --skip: IDs, die in diesem Lauf schon geöffnet wurden (komma-getrennt); sie erscheinen nirgends.
-   Exit: 0 ok, 2 Aufruf falsch, 3 Datei fehlt oder ungültiges JSON.
+   Exit: 0 ok, 2 Aufruf falsch (auch: Zeilendatei fehlt), 3 Datenordner oder App-Datei fehlt bzw. ungültiges JSON.
    Ausgabe (stdout, JSON): {n, offen:[…] (jetzt öffnen: zuerst sichere nach Nähe, dann unsichere mit Feld `pruefen`),
-     pendingOpen:[{id,url,model}] (nächster Lauf), unsicher:[…], wiederAktiv:[ids], verworfen:{Grund:Anzahl}}
+     pendingOpen:[{id,url,model[,spaet]}] (später), unsicher:[…], wiederAktiv:[ids], verworfen:{Grund:Anzahl}, params:"gespeichert"|"Standard"}
    Bekannte Fahrzeuge sind keine Kandidaten; entfernte, die wieder in einer Liste stehen, kommen in `wiederAktiv`.
    Liest nur, schreibt nichts. */
 "use strict";
@@ -17,13 +17,16 @@ var args = process.argv.slice(2), MAX = 20, PEND = 30, files = [], SKIP = {};
 for (var i = 0; i < args.length; i++) {
   var a = args[i], m = /^(--max|--pending|--skip)=(.*)$/.exec(a), val = m ? m[2] : null; if (m) a = m[1];
   if (a === "--max" || a === "--pending" || a === "--skip") { if (val == null) val = args[++i];
+    if (val == null || /^-/.test(val) || /\.json$/i.test(val)) { console.error(a + ": Wert fehlt (z.B. " + a + " 20 bzw. --skip id1,id2)"); process.exit(2); }
     if (a === "--skip") String(val || "").split(",").forEach(function (x) { if (x.trim()) SKIP[x.trim()] = 1; });
     else { var n = /^\d+$/.test(String(val)) ? Number(val) : NaN; if (a === "--max") MAX = n; else PEND = n; } }
+  else if (/^-/.test(a)) { console.error("Unbekannte Option: " + a + " (erlaubt: --max, --pending, --skip)"); process.exit(2); }
   else files.push(args[i]);
 }
 if (!(MAX >= 0) || !(PEND >= 0)) { console.error("--max/--pending: ganze Zahl ab 0 erwartet"); process.exit(2); }
 var appDir = files.shift(), dir = files.shift();
-if (!appDir || !dir || !files.length) { console.error("Aufruf: node kandidaten.js <app-ordner> <datenordner> <rows.json> [weitere …] [--max 20] [--pending 30]"); process.exit(2); }
+if (!appDir || !dir || !files.length) { console.error("Aufruf: node kandidaten.js <app-ordner> <datenordner> <rows.json> [weitere …] [--max 20] [--pending 30] [--skip id1,id2]"); process.exit(2); }
+files.forEach(function (f) { if (!fs.existsSync(f)) { console.error("Zeilendatei fehlt: " + f); process.exit(2); } });
 function readJson(p) { var o; try { o = JSON.parse(fs.readFileSync(p, "utf8")); } catch (e) { console.error("Ungültiges JSON: " + p); process.exit(3); }
   return o && o.data && typeof o.data === "object" && !Array.isArray(o.data) && !("price" in o) ? o.data : o; }
 function readDir(d) { var out = {}; if (!fs.existsSync(d)) return out;
@@ -34,6 +37,7 @@ if (!fs.existsSync(path.join(dir, "vehicles")) && !fs.existsSync(path.join(dir, 
   console.error("Datenordner unvollständig (weder vehicles/ noch config/profile.json): " + dir); process.exit(3); }
 var vehicles = readDir(path.join(dir, "vehicles")), marks = readDir(path.join(dir, "marks"));
 var savedParams = opt(path.join(dir, "config", "params.json")), profile = opt(path.join(dir, "config", "profile.json"));
+if (!savedParams) console.error("Warnung: config/params.json fehlt, es gelten die Standardfilter. Prüfen, ob config/params wirklich fehlt.");
 var ctx = vm.createContext({ console: console });
 ["katalog.js", "plz.js", "score.js"].forEach(function (f) {
   var file = path.join(appDir, f);
@@ -56,12 +60,15 @@ var VARIANTE = {
   "berlingo-xl": [/berlingo/i, /\bxl\b/i],
   "rifter-long": [/rifter/i, /\blong\b|\blang\b|\bl2\b/i],
   "combo-life-xl": [/combo/i, /\bxl\b/i],
-  "grand-kangoo": [/kangoo/i, /grand\s*kangoo/i],
-  "proace-city-verso-l": [/proace/i, function (t) { return /verso/i.test(t) && (/\b(l2|long|lang)\b/i.test(t) || /(?<![\d.,]\s?)\bL\b/.test(t)); }],
-  "citan-tourer-lang": [/citan/i, function (t) { return /tourer/i.test(t) && /lang|long|\bxl\b/i.test(t); }],
-  "grand-c4-spacetourer": [/c4/i, /grand/i],
-  "grand-tourneo-connect": [/tourneo/i, /grand/i],
-  "prius-plus": [/prius/i, /prius\s*(\+|plus)/i],
+  "grand-kangoo": [/kangoo/i, /\b(grand|gr\.?|gd)[\s.-]*kangoo/i],
+  /* Funktionen geben true (passt), false (verwerfen) oder null (unklar, prüfen) zurück */
+  "proace-city-verso-l": [/proace/i, function (t) { if (!/verso/i.test(t) || /\bl1\b/i.test(t)) return false;
+    if (/\b(l2|long|lang|lwb)\b/i.test(t) || /(?<![\d.,]\s?)\bL\b/.test(t)) return true; return /\bL\b/i.test(t) ? null : false; }],
+  "citan-tourer-lang": [/citan/i, function (t) { if (!/tourer|kombi/i.test(t)) return false;
+    if (/extralang|\bel\b|long|\bxl\b/i.test(t)) return true; return /lang/i.test(t) ? null : false; }],
+  "grand-c4-spacetourer": [/c4/i, /\bgr(and|d|\.)/i],
+  "grand-tourneo-connect": [/tourneo/i, /\bgr(and|d|\.)/i],
+  "prius-plus": [/prius/i, /prius[\s-]*(\+|plus)/i],
   "e-nv200-evalia": [/nv\s?200/i, /evalia|7[\s-]*(pl|sitz)/i]
 };
 var NICHT = { "zafira-tourer": /\blife\b/i }; // Zafira C heisst ab 2016 nur «Zafira»; zu alte fallen über das Alter weg
@@ -74,31 +81,42 @@ var KLEIN_SUV_MAX = 60; // Kompakt-SUVs nur bis 60 Minuten ab Wohnort (ohne Wohn
 
 /* Zahlen aus Text: «19'900», «24.900», «180 000», «CHF 19'900.–»; Trenner nur vor genau drei Ziffern */
 function num(x) { if (x == null || x === "") return null; if (typeof x === "number") return isFinite(x) && x > 0 ? x : null;
-  var t = String(x).replace(/[.'’\s,](?=\d{3}(?!\d))/g, "").replace(",", ".").replace(/[^\d.]/g, "").replace(/\.$/, "");
+  var mm = String(x).match(/\d[\d.'’\s,]*/); if (!mm) return null; // erste Zahl, Präfix wie «Fr.» oder «ca.» ignorieren
+  var t = mm[0].trim().replace(/[.'’\s,](?=\d{3}(?!\d))/g, "").replace(",", ".").replace(/[^\d.]/g, "").replace(/\.$/, "");
   var v = Number(t); return t && isFinite(v) && v > 0 ? v : null; }
 function gearOf(g) { g = String(g || ""); return /automat|dsg|cvt|edc|eat/i.test(g) ? "automat" : /manuell|manual|schalt/i.test(g) ? "manuell" : null; }
 function test(r, t) { return typeof r === "function" ? r(t) : r.test(t); }
+function ohneAkzent(t) { return String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
+/* Modellwort aus dem AutoScout24-Pfad (octavia, 308, 6 → «Mazda 6»), für die Kombi-Regel */
+var MODELLWORT = {}; S.KATALOG.forEach(function (m) { if (!m.as24) return; var w = String(m.as24[1]).replace(/-/g, "[\\s-]?");
+  MODELLWORT[m.key] = new RegExp(/^\d+$/.test(w) ? m.as24[0] + "[\\s-]?" + w + "\\b" : "(^|[^a-z0-9])" + w + "($|[^a-z0-9])", "i"); });
 var IGNOR = /^(Sitzzahl unbestätigt|Antrieb unklar|Getriebe unklar)$/;
 var JAHR = new Date().getFullYear();
-var known = {}; Object.keys(vehicles).forEach(function (id) { known[id] = vehicles[id] && vehicles[id].status || "aktiv"; });
+var known = {}, JETZT = Date.now();
+Object.keys(vehicles).forEach(function (id) { var v = vehicles[id] || {}, st = v.status || "aktiv";
+  if (st === "entfernt" && v.removedAt && JETZT - Date.parse(v.removedAt) > 60 * 864e5) return; // lange entfernt: wie neu
+  known[id] = st; });
 var seen = {}, abgelehnt = {}, cand = [], unsicher = [], wiederAktiv = [], verworfen = {};
 
 files.forEach(function (f) {
   var o = readJson(f), rows = Array.isArray(o) ? o : (o && o.rows) || [];
+  if (!rows.length) console.error("Warnung: keine Zeilen in " + f + " (erwartet {rows:[…]} von as24.js liste)");
   rows.forEach(function (r) {
     if (!r || typeof r !== "object") return;
     var id = String(r.id || ""); if (!id || seen[id] || SKIP[id]) return; // dasselbe Inserat kann unter mehreren Modellschlüsseln stehen
     function weg(grund) { if (!abgelehnt[id]) { verworfen[grund] = (verworfen[grund] || 0) + 1; abgelehnt[id] = grund; } }
     if (known[id]) { seen[id] = 1; if (known[id] === "entfernt") wiederAktiv.push(id); return weg("schon erfasst"); }
     var t = String(r.title || ""), key = r.model, pruef = [];
-    if (key === "tourneo-connect" && /grand/i.test(t)) key = "grand-tourneo-connect";
+    if (key === "tourneo-connect" && /\bgr(and|d|\.)/i.test(t)) key = "grand-tourneo-connect";
     var cls = CLS[key], vr = VARIANTE[key];
-    if (vr) { if (!t || !vr[0].test(t)) pruef.push("Variante laut Titel unklar"); else if (!test(vr[1], t)) return weg("Variante zu klein oder anders (Titel)"); }
+    if (vr) { var vt = !t || !vr[0].test(t) ? null : test(vr[1], t);
+      if (vt === false) return weg("Variante zu klein oder anders (Titel)"); if (vt == null) pruef.push("Variante laut Titel unklar"); }
     if (NICHT[key] && NICHT[key].test(t)) return weg("Variante zu klein oder anders (Titel)");
     if (cls === "van" && (NUTZ.test(t) || NUTZ_MODELL.test(key) && NUTZ_NAME.test(t))) return weg("Nutzfahrzeug-Version (Titel)");
     var istKombi = r.kombi != null ? r.kombi : !!(IMMER_KOMBI[key] || KOMBI.test(t));
-    if (cls === "kombi" && t && istKombi === false) return weg("keine Kombi-Karosserie (Titel)");
-    var price = num(r.price), km = num(r.km), ezs = String(r.ez || ""), em = /^(\d{4})-(\d{1,2})$/.exec(ezs), ez = null;
+    if (cls === "kombi" && istKombi === false) { var mw = MODELLWORT[key];
+      if (t && mw && mw.test(ohneAkzent(t))) return weg("keine Kombi-Karosserie (Titel)"); pruef.push("Karosserie laut Titel unklar"); }
+    var price = num(r.price), km = num(r.km), ezs = String(r.ez || "").trim().replace(/^(\d{1,2})[.\/](\d{4})$/, "$2-$1"), em = /^(\d{4})-(\d{1,2})$/.exec(ezs), ez = null;
     if (em && +em[2] >= 1 && +em[2] <= 12) ez = em[1] + "-" + ("0" + +em[2]).slice(-2);
     else if (em || /^\d{4}$/.test(ezs)) { // nur das Jahr bekannt
       var jahr = +ezs.slice(0, 4); if (p.maxAgeYears && JAHR - jahr - 1 > p.maxAgeYears) return weg("älter als … J.");
@@ -131,5 +149,5 @@ var alle = cand.concat(unsicher.filter(function (x) { return !spaet(x); })), off
 var rest = alle.slice(MAX).concat(unsicher.filter(spaet));
 process.stdout.write(JSON.stringify({ n: cand.length, offen: offen,
   pendingOpen: rest.slice(0, PEND).map(function (x) { var e = { id: x.id, url: x.url, model: x.model }; if (spaet(x)) e.spaet = true; return e; }),
-  unsicher: unsicher, wiederAktiv: wiederAktiv, verworfen: verworfen,
-  regel: "neu, alle Filter erfüllt, Variante laut Titel passend; nahe zuerst (Van 10 min Vorsprung); danach unsichere Zeilen (Preis, Ort, EZ oder Variante unklar)" }, null, 1) + "\n");
+  unsicher: unsicher, wiederAktiv: wiederAktiv, verworfen: verworfen, params: savedParams ? "gespeichert" : "Standard",
+  regel: "neu, alle Filter erfüllt, Variante laut Titel passend; nahe zuerst (Van 10 min vor Kombi und SUV, 20 min vor Kompakt-SUV); danach unsichere Zeilen (Preis, Ort, EZ, Variante oder Karosserie unklar)" }, null, 1) + "\n");
