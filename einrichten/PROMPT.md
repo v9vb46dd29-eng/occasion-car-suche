@@ -22,6 +22,7 @@ Regeln: Nie nach meinem Firecrawl-Schlüssel im Chat fragen und ihn nie in eine 
    | `fahrzeit.js` | `<V>/tools/fahrzeit.js` |
    | `fc.js` | `<V>/tools/fc.js` |
    | `as24.js` | `<V>/tools/as24.js` |
+   | `kandidaten.js` | `<V>/tools/kandidaten.js` |
    | `anleitung.md` | `<V>/suche/ANLEITUNG.md` |
 
    Dann die Fähigkeiten setzen (`declare_capabilities`): `db` (leer), `user` (leer) und `mcp` mit dem Server «Claude Code Remote» und nur den Tools `list_triggers`, `update_trigger`, `fire_trigger`. Slug und Link des Dashboards merken.

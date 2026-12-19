@@ -21,10 +21,11 @@ Stand: Stufe 3 umgesetzt, erste bestehende Instanz umgestellt (siehe [SPEC.md](S
 | `tools/fahrzeit.js` | Fahrzeit ab Wohnort für Orte oder PLZ |
 | `tools/fc.js` | Firecrawl über die API (ohne Connector), Regeln fest eingebaut |
 | `tools/as24.js` | Liest AutoScout24-Listen und -Inserate aus den gespeicherten Seiten |
+| `tools/kandidaten.js` | Wählt neue Kandidaten aus den Listen eines Laufs: Filter wie im Dashboard, Variante laut Titel, nahe zuerst |
 | `tools/umstellen.js` | Bestehende Instanz der früheren App umstellen: Probe offline, erzeugt nur `config/profile` |
 | `tools/build-plz.py` | Erzeugt `app/plz.js` aus dem amtlichen Ortschaftenverzeichnis |
 
-Das Artifact enthält die Dateien flach: `index.html`, `katalog.js`, `plz.js`, `score.js`, `score-node.js`, `fahrzeit.js`, `fc.js`, `as24.js`, `anleitung.md`.
+Das Artifact enthält die Dateien flach: `index.html`, `katalog.js`, `plz.js`, `score.js`, `score-node.js`, `fahrzeit.js`, `fc.js`, `as24.js`, `kandidaten.js`, `anleitung.md`.
 
 Firecrawl: Der Suchlauf ruft Firecrawl mit `fc.js` direkt über die API auf. Der Schlüssel liegt als Network secret in der Cloud-Umgebung der Aufgabe (Host `api.firecrawl.dev`). Ein Connector ist nicht nötig: Bei geplanten Aufgaben, die Claude angelegt hat, lässt sich in der App kein Connector hinzufügen.
 
